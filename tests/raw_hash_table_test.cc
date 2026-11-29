@@ -236,7 +236,7 @@ TEST(RawHashTable, reserve) {
   raw_hash_table_test_expect(&table, 10);
 
   /* 变小但不小于size：已经够用，什么都不做，capacity和桶数都不变 */
-  ASSERT_EQ(tk_raw_hash_table_reserve(&table, 10), RET_OK);
+  ASSERT_EQ(tk_raw_hash_table_reserve(&table, 10), RET_SKIP);
   ASSERT_EQ(table.capacity, 100u);
   ASSERT_EQ(TK_RAW_HASH_TABLE_BUCKET_COUNT(&table), 150u);
 

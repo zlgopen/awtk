@@ -339,20 +339,21 @@ error:
 }
 
 /**
- * @method tk_raw_hash_table_check_capacity
+ * @method tk_raw_hash_table_ensure_capacity
  * @annotation ["private"]
  * @export none
- * 检查能否容纳size个元素：size > capacity时按table->capacity_policy忽略、失败或者扩容。
+ * 按table->capacity_policy为size个元素准备容量：
+ * 容量够时什么也不做；不够时按策略忽略、失败或者扩容(扩容会rehash，桶数变化)。
  * @param {tk_raw_hash_table_t*} table 哈希表。
  * @param {size_t} size 需要容纳的元素个数(加入之后/当前的元素个数)。
  *
- * @return {ret_t} 返回RET_OK表示可以加入，否则表示失败。
+ * @return {ret_t} 返回RET_OK表示已按策略扩容，返回RET_SKIP表示容量够忽略，否则表示失败。
  */
-inline static ret_t tk_raw_hash_table_check_capacity(tk_raw_hash_table_t* table, size_t size) {
+inline static ret_t tk_raw_hash_table_ensure_capacity(tk_raw_hash_table_t* table, size_t size) {
   return_value_if_fail(table != NULL, RET_BAD_PARAMS);
 
   if (size <= table->capacity) {
-    return RET_OK;
+    return RET_SKIP;
   }
 
   switch (table->capacity_policy) {
@@ -371,7 +372,7 @@ inline static ret_t tk_raw_hash_table_check_capacity(tk_raw_hash_table_t* table,
       return RET_EXCEED_RANGE;
     case TK_RAW_HASH_TABLE_CAPACITY_POLICY_IGNORE:
     default:
-      return RET_OK;
+      return RET_SKIP;
   }
 }
 
@@ -695,11 +696,13 @@ inline static ret_t tk_raw_hash_table_add(tk_raw_hash_table_t* table,
   }
 
   /* 新键才可能超过capacity。 */
-  ret = tk_raw_hash_table_check_capacity(table, table->size + 1);
-  return_value_if_fail(RET_OK == ret, ret);
+  ret = tk_raw_hash_table_ensure_capacity(table, table->size + 1);
+  return_value_if_fail(RET_OK == ret || RET_SKIP == ret, ret);
 
-  /* 自动扩容可能rehash，桶数变了，下标要重算。 */
-  index = tk_raw_hash_table_bucket_index(table, key);
+  if (RET_OK == ret) {
+    /* 自动扩容rehash了，桶数变了，下标要重算。 */
+    index = tk_raw_hash_table_bucket_index(table, key);
+  }
 
   return tk_raw_hash_table_bucket_add(table, index, key, value);
 }
@@ -770,6 +773,32 @@ inline static ret_t tk_raw_hash_table_set(tk_raw_hash_table_t* table,
   }
 
   return ret;
+}
+
+/**
+ * @method tk_raw_hash_table_get
+ * @export none
+ * 通过键获取值。
+ * @param {tk_raw_hash_table_t*} table 哈希表。
+ * @param {TK_RAW_HASH_TABLE_ENTRY_KEY_T} key 键。
+ * @param {TK_RAW_HASH_TABLE_ENTRY_VALUE_T*} value 返回值。
+ *
+ * @return {ret_t} 返回RET_OK表示成功，否则表示失败。
+ */
+inline static ret_t tk_raw_hash_table_get(tk_raw_hash_table_t* table,
+                                          TK_RAW_HASH_TABLE_ENTRY_KEY_T key,
+                                          TK_RAW_HASH_TABLE_ENTRY_VALUE_T* value) {
+  tk_raw_hash_table_entry_t* entry = NULL;
+  return_value_if_fail(table != NULL && table->buckets != NULL && value != NULL, RET_BAD_PARAMS);
+
+  entry = tk_raw_hash_table_find(table, key);
+  if (NULL == entry) {
+    return RET_NOT_FOUND;
+  }
+
+  *value = entry->value;
+
+  return RET_OK;
 }
 
 /**
@@ -850,7 +879,7 @@ inline static ret_t tk_raw_hash_table_set_capacity_policy(
 
   if (capacity_policy != table->capacity_policy) {
     table->capacity_policy = capacity_policy;
-    tk_raw_hash_table_check_capacity(table, table->size);
+    tk_raw_hash_table_ensure_capacity(table, table->size);
   }
 
   return RET_OK;
@@ -863,7 +892,7 @@ inline static ret_t tk_raw_hash_table_set_capacity_policy(
  * @param {tk_raw_hash_table_t*} table 哈希表。
  * @param {size_t} capacity 期望容量(元素个数)。
  *
- * @return {ret_t} 返回RET_OK表示成功，否则表示失败。
+ * @return {ret_t} 返回RET_OK表示已扩容(rehash)；RET_SKIP表示容量已够、未做改动；否则表示失败。
  */
 inline static ret_t tk_raw_hash_table_reserve(tk_raw_hash_table_t* table, size_t capacity) {
   size_t count = 0;
@@ -877,9 +906,11 @@ inline static ret_t tk_raw_hash_table_reserve(tk_raw_hash_table_t* table, size_t
     return_value_if_fail(RET_OK == ret, ret);
 
     table->capacity = capacity;
+
+    return RET_OK;
   }
 
-  return RET_OK;
+  return RET_SKIP;
 }
 
 END_C_DECLS
