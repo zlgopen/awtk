@@ -1,5 +1,8 @@
 # 最新动态
 
+2026/11/30
+  * 修复 HarmonyOS-next显示不正常的问题
+
 2026/11/29
   * improve raw_hash_table(感谢兆坤提供补丁)
 

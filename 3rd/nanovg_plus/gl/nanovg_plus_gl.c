@@ -667,6 +667,17 @@ static void nvgp_gl_begin_frame(void* uptr, float width, float height, float pix
   gl->view[1] = height;
   gl->pixel_ratio = pixel_ratio;
   gl->pixel_scale = 1.0f / pixel_ratio;
+
+  /* Compound fills test stencil != 0. The buffer is undefined on the first
+     frame, so a rounded border fills its whole bounds and covers the text.
+     A later redraw only looks right because the previous fill zeroed that area. */
+  glDisable(GL_SCISSOR_TEST);
+  glStencilMask(0xffffffff);
+  glClearStencil(0);
+  glClear(GL_STENCIL_BUFFER_BIT);
+#if NVGP_GL_USE_STATE_FILTER
+  gl->stencil_mask = 0xffffffff;
+#endif
 }
 
 static void nvgp_gl_reset_gl_state(nvgp_gl_context_t* gl) {
