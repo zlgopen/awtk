@@ -1294,6 +1294,17 @@ TEST(Canvas, draw_image_icon_ex2) {
   ASSERT_EQ(lcd_log_get_commands(lcd), "dg(10,10,16,16,8,8,16,16);");
 
   lcd->ratio = 2;
+  img.image_ratio = 0;
+  lcd_log_reset(lcd);
+  s = rect_init(10, 10, 16, 16);
+  d = rect_init(0, 0, img.w, img.h);
+  ASSERT_EQ(canvas_draw_image_ex2(&c, &img, IMAGE_DRAW_ICON, &s, &d), RET_OK);
+  ASSERT_EQ(lcd_log_get_commands(lcd), "dg(10,10,16,16,12,12,8,8);");
+
+  lcd_log_reset(lcd);
+  ASSERT_EQ(canvas_draw_image_at(&c, &img, 0, 0), RET_OK);
+  ASSERT_EQ(lcd_log_get_commands(lcd), "dg(0,0,32,32,0,0,16,16);");
+
   img.image_ratio = 2;
   lcd_log_reset(lcd);
   s = rect_init(10, 10, 16, 16);

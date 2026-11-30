@@ -1758,7 +1758,7 @@ ret_t widget_draw_icon_text(widget_t* widget, canvas_t* c, const char* icon, wst
   canvas_set_text_align(c, (align_h_t)align_h, (align_v_t)align_v);
 
   if (icon != NULL && widget_load_image(widget, icon, &img) == RET_OK) {
-    float_t image_ratio = img.image_ratio > 0 ? img.image_ratio : 1;
+    float_t image_ratio = img.image_ratio > 0 ? img.image_ratio : c->lcd->ratio;
 
     if (text->size > 0) {
       if ((h > (img.h / image_ratio + font_size) && icon_at == ICON_AT_AUTO)) {

@@ -70,7 +70,7 @@ struct _bitmap_t {
   /**
    * @property {uint16_t} image_ratio
    * @annotation ["readable", "scriptable"]
-   * 图片在程序中的缩放比。
+   * 图片在程序中的缩放比，0 表示未标记倍率。
    */
   uint16_t image_ratio;
   /**

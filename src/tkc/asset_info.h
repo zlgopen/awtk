@@ -512,7 +512,7 @@ ret_t asset_info_set_full_name_in_rom(asset_info_t* info, bool_t is_full_name_in
 /**
  * @method asset_info_get_image_ratio
  *
- * 获取图片倍率。
+ * 获取图片倍率，0 表示未标记倍率。
  *
  * @param {const asset_info_t*} info asset_info对象。
  *
@@ -523,7 +523,7 @@ uint16_t asset_info_get_image_ratio(const asset_info_t* info);
 /**
  * @method asset_info_set_image_ratio
  *
- * 设置图片倍率。
+ * 设置图片倍率，0 表示清除倍率标记。
  *
  * @param {asset_info_t*} info asset_info对象。
  * @param {uint16_t} ratio 图片倍率。

@@ -282,14 +282,11 @@ static asset_info_t* try_load_image(assets_manager_t* am, const char* theme, con
   }
 
   info = asset_loader_load(am->loader, ASSET_TYPE_IMAGE, subtype, path, name);
-  if (info != NULL) {
-    uint16_t image_ratio = 1;
-    if (ratio) {
-      system_info_t* sysinfo = assets_manager_get_system_info(am);
-      return_value_if_fail(sysinfo != NULL, NULL);
-      image_ratio = device_pixel_ratio_to_image_ratio(sysinfo->device_pixel_ratio);
-    }
-    asset_info_set_image_ratio(info, image_ratio);
+  if (info != NULL && ratio) {
+    system_info_t* sysinfo = assets_manager_get_system_info(am);
+    return_value_if_fail(sysinfo != NULL, NULL);
+    asset_info_set_image_ratio(
+        info, device_pixel_ratio_to_image_ratio(sysinfo->device_pixel_ratio));
   }
 
   return info;

@@ -224,10 +224,6 @@ static ret_t image_manager_get_bitmap_impl(image_manager_t* imm, const char* nam
   if (res == NULL) {
     if (imm->fallback_get_bitmap != NULL) {
       ret_t ret = imm->fallback_get_bitmap(imm->fallback_get_bitmap_ctx, name, image);
-      if (ret == RET_OK && image->image_ratio == 0) {
-        image->image_ratio = 1;
-      }
-
       return ret;
     }
     return RET_NOT_FOUND;
