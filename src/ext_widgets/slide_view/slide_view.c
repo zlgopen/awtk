@@ -216,15 +216,25 @@ static ret_t slide_view_animate_to(slide_view_t* slide_view, int32_t xoffset, in
 
 #ifndef WITHOUT_WIDGET_ANIMATORS
   widget_animator_t* a = NULL;
-  a = widget_animator_scroll_create(widget, slide_view->animating_time, 0, EASING_SIN_INOUT);
-  return_value_if_fail(a != NULL, RET_OOM);
-
   pointer_event_t abort;
   pointer_event_init(&abort, EVT_POINTER_DOWN_ABORT, widget, 0, 0);
   widget_dispatch_event_to_target_recursive(widget, (event_t*)&abort);
   if (slide_view->pressed) {
     widget_dispatch(widget, (event_t*)&abort);
   }
+
+  if (xoffset == xoffset_end && yoffset == yoffset_end) {
+    /* 松手时如果恰好拖动了一整页，abort 事件会把 xoffset/yoffset 置 0，
+     * 而 widget_animator_scroll_update 在起止值相同时不会更新偏移量，
+     * 导致动画结束时 slide_view_on_scroll_done 无法判断翻页方向，所以
+     * 这儿直接进行切换。 */
+    slide_view->xoffset = xoffset_end;
+    slide_view->yoffset = yoffset_end;
+    return slide_view_on_scroll_done(slide_view, NULL);
+  }
+
+  a = widget_animator_scroll_create(widget, slide_view->animating_time, 0, EASING_SIN_INOUT);
+  return_value_if_fail(a != NULL, RET_OOM);
 
   widget_animator_scroll_set_params(a, xoffset, yoffset, xoffset_end, yoffset_end);
   widget_animator_on(a, EVT_ANIM_END, slide_view_on_scroll_done, slide_view);
