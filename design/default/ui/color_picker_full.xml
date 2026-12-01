@@ -4,7 +4,7 @@
    <color_component x="210" y="0" w="20" h="200" name="h"/>
    <color_tile x="0" y="210" w="50%" h="20" name="new" bg_color="green"/>
    <color_tile x="right" y="210" w="50%" h="20" name="old" bg_color="blue"/>
-   <edit x="0" y="240" w="50%" h="20" name="new" input_type="hex"/>
+   <edit x="0" y="240" w="50%" h="20" name="new" input_type="hex" min="0" max="0"/>
    <edit x="right" y="240" w="50%" h="20" name="old" readonly="true"/>
    <view x="0" y="270" w="100%" h="-240" children_layout="default(h=20,c=1,s=2)">
     <view >
