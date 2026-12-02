@@ -1,5 +1,8 @@
 # 最新动态
 
+2026/12/02
+  * 修复 runTest 会崩溃的问题(感谢雪飞提供补丁)
+
 2026/12/01
   * 修复 slide_view 恰好拖动一页时无法切换页面的问题(感谢雪飞提供补丁)
   * improve raw_hash_table_bucket_distribution_test(感谢兆坤提供补丁)
