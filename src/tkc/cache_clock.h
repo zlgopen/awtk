@@ -223,10 +223,6 @@ inline static ret_t tk_cache_clock_evict_bucket(tk_cache_clock_t* cache, size_t 
 
   cache->hand = tk_cache_clock_next_index(index, TK_RAW_HASH_TABLE_BUCKET_COUNT(&(cache->table)));
 
-  if (0 == TK_RAW_DARRAY_SIZE(cache->table.buckets[index])) {
-    tk_raw_hash_table_bucket_shrink(&(cache->table), index);
-  }
-
   return RET_OK;
 }
 
@@ -250,8 +246,11 @@ inline static ret_t tk_cache_clock_evict(tk_cache_clock_t* cache) {
        i++, index = tk_cache_clock_next_index(index, n)) {
     size_t pos = 0;
 
-    /* 空桶跳过 */
+    /* 空桶跳过并回收内存 */
     if (0 == TK_RAW_DARRAY_SIZE(cache->table.buckets[index])) {
+      if (NULL != cache->table.buckets[index]) {
+        TK_RAW_DARRAY_DESTROY(cache->table.buckets[index]);
+      }
       continue;
     }
     /* 访问过的桶给一次机会 */

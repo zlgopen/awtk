@@ -141,7 +141,7 @@ TEST(CacheClock, basic) {
   ASSERT_TRUE(cache.flags == NULL);
 }
 
-/* 淘汰：容量1时每次put淘汰上一个；反复churn后不会留下空桶(空桶当场整块回收)。 */
+/* 淘汰：容量1时每次put淘汰上一个；反复churn后元素个数守得住(空桶由扫描或shrink回收)。 */
 TEST(CacheClock, evict) {
   size_t i = 0;
   size_t live = 0;
@@ -163,7 +163,7 @@ TEST(CacheClock, evict) {
   ASSERT_EQ(tk_cache_clock_deinit(&cache), RET_OK);
   ASSERT_EQ(s_destroy_count, 2u);
 
-  /* 长时间反复淘汰：淘汰把桶清空时立即整块回收，churn之后不会留下空桶 */
+  /* 长时间反复淘汰：淘汰允许残留空桶(hand已越过，等扫描绕回来或shrink时回收) */
   s_destroy_count = 0;
   ASSERT_EQ(tk_cache_clock_init(&cache, 4, NULL), RET_OK);
   buckets = TK_RAW_HASH_TABLE_BUCKET_COUNT(&(cache.table));
@@ -177,7 +177,12 @@ TEST(CacheClock, evict) {
   ASSERT_EQ(cache.table.size, 4u);
   cache_clock_test_check(&cache);
 
-  /* 非NULL的桶里一定有元素：空桶在淘汰那一刻就还给分配器了 */
+  /**
+   * 空桶不保证在淘汰那一刻回收，先 shrink(不淘汰元素)把残留空桶清掉，
+   * 再断言"非NULL的桶里一定有元素"。
+   */
+  ASSERT_EQ(tk_cache_clock_shrink(&cache, cache.table.size), RET_OK);
+  ASSERT_EQ(cache.table.size, 4u);
   for (i = 0; i < buckets; i++) {
     tk_raw_hash_table_bucket_t bucket = cache.table.buckets[i];
 
@@ -372,19 +377,22 @@ TEST(CacheClock, shrink_reclaim_buckets) {
   ASSERT_EQ(tk_cache_clock_init(&cache, 20, NULL), RET_OK);
   buckets = TK_RAW_HASH_TABLE_BUCKET_COUNT(&(cache.table));
 
-  /* 反复插入/淘汰：桶内会留下闲置槽位，空桶也不会被回收 */
+  /* 反复插入/淘汰：桶内会留下闲置槽位，空桶也可能残留(等扫描路过或shrink回收) */
   for (i = 0; i < CACHE_CLOCK_TEST_KEY_MAX; i++) {
     const char* key = cache_clock_test_key(i);
 
     ASSERT_EQ(tk_cache_clock_put(&cache, key, cache_clock_test_info((int32_t)i, 0)), RET_OK);
   }
 
-  /* churn之后桶里会留下闲置槽位(容量只按需增长、从不收缩)；空桶在淘汰那一刻就已经回收了 */
+  /**
+   * churn之后桶里会留下闲置槽位(容量只按需增长、从不收缩)；
+   * 空桶可能残留(等淘汰扫描路过或shrink时回收)，这里只统计非空桶的闲置槽位
+   */
   for (i = 0; i < buckets; i++) {
     tk_raw_hash_table_bucket_t bucket = cache.table.buckets[i];
 
-    ASSERT_TRUE(bucket == NULL || TK_RAW_DARRAY_SIZE(bucket) > 0);
-    if (bucket != NULL && TK_RAW_DARRAY_CAPACITY(bucket) > TK_RAW_DARRAY_SIZE(bucket)) {
+    if (bucket != NULL && TK_RAW_DARRAY_SIZE(bucket) > 0 &&
+        TK_RAW_DARRAY_CAPACITY(bucket) > TK_RAW_DARRAY_SIZE(bucket)) {
       slack++;
     }
   }
@@ -408,6 +416,50 @@ TEST(CacheClock, shrink_reclaim_buckets) {
   for (i = 0; i < buckets; i++) {
     ASSERT_TRUE(cache.table.buckets[i] == NULL);
   }
+
+  ASSERT_EQ(tk_cache_clock_deinit(&cache), RET_OK);
+}
+
+/* 淘汰不立即回收空桶：要等淘汰扫描路过(或shrink/clear)时才还给分配器。 */
+TEST(CacheClock, reclaim_on_sweep) {
+  const char* first = NULL;
+  const char* other = NULL;
+  const char* third = NULL;
+  const char* fourth = NULL;
+  tk_cache_clock_t cache;
+
+  s_destroy_count = 0;
+  ASSERT_EQ(tk_cache_clock_init(&cache, 2, NULL), RET_OK);
+  ASSERT_EQ(TK_RAW_HASH_TABLE_BUCKET_COUNT(&(cache.table)), 3u);
+
+  /* 键都算好落在第几个桶里：first/other/third 在桶0/1/2，fourth 也在桶1 */
+  first = cache_clock_test_key_in_bucket(&cache, 0, NULL, NULL);
+  other = cache_clock_test_key_in_bucket(&cache, 1, first, NULL);
+  third = cache_clock_test_key_in_bucket(&cache, 2, first, other);
+  fourth = cache_clock_test_key_in_bucket(&cache, 1, first, other);
+  ASSERT_TRUE(first != NULL && other != NULL && third != NULL && fourth != NULL);
+
+  ASSERT_EQ(tk_cache_clock_put(&cache, first, cache_clock_test_info(1, 0)), RET_OK);
+  ASSERT_EQ(tk_cache_clock_put(&cache, other, cache_clock_test_info(2, 0)), RET_OK);
+
+  /* 满了：两个桶各给一次机会，最后淘汰桶0里的first，hand前移到桶1 */
+  ASSERT_EQ(tk_cache_clock_put(&cache, third, cache_clock_test_info(3, 0)), RET_OK);
+  ASSERT_EQ(cache.table.size, 2u);
+  ASSERT_EQ(cache.hand, 1u);
+  ASSERT_TRUE(cache.table.buckets[0] != NULL);
+  ASSERT_EQ(TK_RAW_DARRAY_SIZE(cache.table.buckets[0]), 0u);
+
+  /* 两个桶都重新置位：下一次淘汰先扫过桶0(把它回收)再淘汰桶1里的other */
+  ASSERT_EQ(cache_clock_test_get(&cache, other), 2);
+  ASSERT_EQ(cache_clock_test_get(&cache, third), 3);
+  ASSERT_EQ(tk_cache_clock_put(&cache, fourth, cache_clock_test_info(4, 0)), RET_OK);
+  ASSERT_EQ(s_destroy_count, 2u);
+  ASSERT_TRUE(cache.table.buckets[0] == NULL);
+  ASSERT_EQ(cache.table.size, 2u);
+  ASSERT_EQ(cache_clock_test_get(&cache, other), -1);
+  ASSERT_EQ(cache_clock_test_get(&cache, third), 3);
+  ASSERT_EQ(cache_clock_test_get(&cache, fourth), 4);
+  cache_clock_test_check(&cache);
 
   ASSERT_EQ(tk_cache_clock_deinit(&cache), RET_OK);
 }
