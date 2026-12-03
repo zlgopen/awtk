@@ -2680,6 +2680,7 @@ static bool_t text_edit_update_font_info(text_edit_t* text_edit) {
   if (text_edit_is_font_changed(text_edit)) {
     impl->font_name = font_name;
     impl->font_size = font_size;
+    impl->prefix_dirty = TRUE;
     return TRUE;
   }
   return FALSE;

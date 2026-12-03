@@ -4,6 +4,7 @@
   * improve cache_clock(感谢兆坤提供补丁)
   * 修改 glyph_cache 的使用场景，将 glyphs 中 glyph 数据的生命周期交给 glyphs 自己管理(感谢泽武提供补丁)
   * 同步 opengl 和 agge 的 vgcanvas 字库获取逻辑(感谢泽武提供补丁)
+  * 修复 text_edit 在字体变化后缓存清除不彻底的问题(感谢泽武提供补丁)
 
 2026/12/02
   * 修复 runTest 会崩溃的问题(感谢雪飞提供补丁)
