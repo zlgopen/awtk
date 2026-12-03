@@ -13,6 +13,14 @@
 static int vgcanvas_nanovg_ensure_image(vgcanvas_nanovg_t* canvas, bitmap_t* img);
 static ret_t vgcanvas_nanovg_image_orientation_matrix(NVGcontext* vg, bitmap_t* img);
 
+static font_size_t vgcanvas_nanovg_text_to_font_size(float_t size) {
+  int32_t font_size = tk_roundi(size);
+  if (font_size <= 0) {
+    font_size = TK_DEFAULT_FONT_SIZE;
+  }
+  return (font_size_t)font_size;
+}
+
 static ret_t vgcanvas_nanovg_destroy(vgcanvas_t* vgcanvas);
 static ret_t vgcanvas_nanovg_end_frame(vgcanvas_t* vgcanvas);
 static ret_t vgcanvas_nanovg_set_antialias(vgcanvas_t* vgcanvas, bool_t value);
@@ -447,13 +455,13 @@ static ret_t vgcanvas_nanovg_fill_text(vgcanvas_t* vgcanvas, const char* text, f
 #ifdef WITH_NANOVG_GPU
   ret_t ret = RET_FAIL;
   glyphs_t glyphs;
+  font_size_t font_size = vgcanvas_nanovg_text_to_font_size(vgcanvas->font_size);
   vgcanvas_nanovg_t* canvas = (vgcanvas_nanovg_t*)vgcanvas;
   NVGcontext* vg = ((vgcanvas_nanovg_t*)vgcanvas)->vg;
-  font_t* font =
-      font_manager_get_font(vgcanvas->c->font_manager, vgcanvas->font, vgcanvas->font_size);
+  font_t* font = font_manager_get_font(font_manager(), vgcanvas->font, font_size);
   return_value_if_fail(font != NULL && wstr_set_utf8(&canvas->tmp_wstr, text) == RET_OK, RET_FAIL);
   ret = font_init_glyphs(font, &glyphs, canvas->tmp_wstr.str, canvas->tmp_wstr.size,
-                         vgcanvas->font_size, NULL);
+                         font_size, NULL);
   if (ret == RET_OK) {
     ret = vgcanvas_fill_text_by_glyphs(vgcanvas, &glyphs, 0, glyphs_get_length(&glyphs), x, y,
                                        max_width);
@@ -513,13 +521,13 @@ static float_t vgcanvas_nanovg_measure_text(vgcanvas_t* vgcanvas, const char* te
 #ifdef WITH_NANOVG_GPU
   float_t w = 0.0f;
   glyphs_t glyphs;
+  font_size_t font_size = vgcanvas_nanovg_text_to_font_size(vgcanvas->font_size);
   vgcanvas_nanovg_t* canvas = (vgcanvas_nanovg_t*)vgcanvas;
   NVGcontext* vg = ((vgcanvas_nanovg_t*)vgcanvas)->vg;
-  font_t* font =
-      font_manager_get_font(vgcanvas->c->font_manager, vgcanvas->font, vgcanvas->font_size);
+  font_t* font = font_manager_get_font(font_manager(), vgcanvas->font, font_size);
   return_value_if_fail(font != NULL && wstr_set_utf8(&canvas->tmp_wstr, text) == RET_OK, 0.0f);
   if (font_init_glyphs(font, &glyphs, canvas->tmp_wstr.str, canvas->tmp_wstr.size,
-                       vgcanvas->font_size, NULL) == RET_OK) {
+                       font_size, NULL) == RET_OK) {
     w = glyphs_measure(&glyphs, 0, glyphs_get_length(&glyphs));
     glyphs_deinit(&glyphs);
   }
@@ -532,7 +540,10 @@ static float_t vgcanvas_nanovg_measure_text(vgcanvas_t* vgcanvas, const char* te
 static ret_t vgcanvas_nanovg_get_text_metrics(vgcanvas_t* vgcanvas, float_t* ascent,
                                               float_t* descent, float_t* line_hight) {
 #ifdef WITH_NANOVG_GPU
-  font_vmetrics_t vmetrics = font_get_vmetrics(vgcanvas->c->font, vgcanvas->c->font_size);
+  font_size_t font_size = vgcanvas_nanovg_text_to_font_size(vgcanvas->font_size);
+  font_t* font = font_manager_get_font(font_manager(), vgcanvas->font, font_size);
+  return_value_if_fail(font != NULL, RET_BAD_PARAMS);
+  font_vmetrics_t vmetrics = font_get_vmetrics(font, font_size);
   if (ascent != NULL) {
     *ascent = vmetrics.ascent;
   }
