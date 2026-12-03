@@ -112,7 +112,10 @@ static font_vmetrics_t font_stb_get_vmetrics(font_t* f, font_size_t font_size) {
   return vmetrics;
 }
 
-static glyph_t* font_stb_get_glyph_impl(font_t* f, uint32_t c, font_size_t font_size, glyph_t* g) {
+static ret_t font_stb_destroy_glyph_data(void* data);
+
+static glyph_t* font_stb_get_glyph_impl(font_t* f, uint32_t c, font_size_t font_size, glyph_t* g,
+                                        bool_t add_glyph_cache) {
   int x = 0;
   int y = 0;
   int w = 0;
@@ -161,21 +164,21 @@ static glyph_t* font_stb_get_glyph_impl(font_t* f, uint32_t c, font_size_t font_
     }
     return_value_if_fail(g->data != NULL, NULL);
 
-    gg = glyph_clone(g);
-    if (gg != NULL) {
-      if (glyph_cache_add(font->cache, c, font_size, gg) != RET_OK) {
+    if (add_glyph_cache) {
+      gg = glyph_clone(g);
+      if (gg != NULL && glyph_cache_add(font->cache, c, font_size, gg) != RET_OK) {
         TKMEM_FREE(gg);
         gg = NULL;
       }
-    }
-    if (gg == NULL) {
-      STBTT_free(g->data, NULL);
-      log_warn("out of memory\n");
-      g->data = NULL;
+      if (gg == NULL) {
+        STBTT_free(g->data, NULL);
+        log_warn("out of memory\n");
+        g->data = NULL;
+      }
     }
   }
 
-  return gg;
+  return add_glyph_cache ? gg : g;
 }
 
 static ret_t font_stb_get_glyph(font_t* f, wchar_t c, font_size_t font_size, glyph_t* g) {
@@ -183,7 +186,8 @@ static ret_t font_stb_get_glyph(font_t* f, wchar_t c, font_size_t font_size, gly
   if (glyph_cache_lookup(font->cache, c, font_size, g) == RET_OK) {
     return RET_OK;
   }
-  return font_stb_get_glyph_impl(f, c, font_size, g) != NULL || c == ' ' ? RET_OK : RET_NOT_FOUND;
+  return font_stb_get_glyph_impl(f, c, font_size, g, TRUE) != NULL || c == ' ' ? RET_OK
+                                                                              : RET_NOT_FOUND;
 }
 
 static ret_t font_stb_init_glyphs(font_t* f, glyphs_t* glyphs, const wchar_t* str, uint32_t len,
@@ -202,6 +206,7 @@ static ret_t font_stb_init_glyphs(font_t* f, glyphs_t* glyphs, const wchar_t* st
     ret = glyphs_init(glyphs, b.vis_str, b.vis_str_size, len, TRUE, font_size, &vmetrics);
     goto_error_if_fail(ret == RET_OK);
     glyphs->font = f;
+    glyphs->destroy_glyph = font_stb_destroy_glyph_data;
     ret = RET_FAIL;
 
     for (visual_index = 0; visual_index < b.vis_str_size;
@@ -220,11 +225,9 @@ static ret_t font_stb_init_glyphs(font_t* f, glyphs_t* glyphs, const wchar_t* st
       glyphs->v2l_maps[glyph_index] = (int32_t)logical_index;
 
       g = &glyphs->glyphs[glyph_index];
-      if (glyph_cache_lookup(font->cache, c, font_size, g) != RET_OK) {
-        if (font_stb_get_glyph_impl(f, c, font_size, g) == NULL) {
-          g->w = 0;
-          g->h = 0;
-        }
+      if (font_stb_get_glyph_impl(f, c, font_size, g, FALSE) == NULL) {
+        g->w = 0;
+        g->h = 0;
       }
       // chr只有16位，非BMP字符保存高代理，避免光标映射取到低代理。
       g->chr = (uint16_t)str[logical_index];
@@ -263,6 +266,16 @@ static ret_t destroy_glyph(void* data) {
     STBTT_free(g->data, NULL);
   }
   glyph_destroy(g);
+
+  return RET_OK;
+}
+
+static ret_t font_stb_destroy_glyph_data(void* data) {
+  glyph_t* g = (glyph_t*)data;
+  if (g != NULL) {
+    STBTT_free(g->data, NULL);
+    memset(g, 0x00, sizeof(glyph_t));
+  }
 
   return RET_OK;
 }

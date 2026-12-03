@@ -1,5 +1,8 @@
 ﻿/**
- * font_init_glyphs 在 params->shaping 为 FALSE/TRUE 时的行为测试
+ * font_init_glyphs 行为测试：
+ * 1. 无论 shaping 开关如何，都走加载器 init_glyphs（glyphs 自管字模生命周期）
+ * 2. params 为 NULL 时回退到 font->params，并继续走 init_glyphs
+ * 3. ASCII/CJK 文本在不同 shaping 取值下结果一致
  */
 
 #include <wchar.h>
@@ -16,9 +19,10 @@
 #define TEST_GLYPH_W 8
 #define TEST_GLYPH_H 8
 
-/*用于统计走了哪条分支*/
+/*用于统计调用与收到的 params*/
 static int s_get_glyph_calls;
 static int s_init_glyphs_calls;
+static bool_t s_last_params_shaping;
 static uint8_t s_glyph_data[TEST_GLYPH_W * TEST_GLYPH_H];
 
 static ret_t test_font_get_glyph(font_t* f, wchar_t chr, font_size_t font_size, glyph_t* g) {
@@ -35,7 +39,7 @@ static ret_t test_font_get_glyph(font_t* f, wchar_t chr, font_size_t font_size, 
   return RET_OK;
 }
 
-/*通用（整形/bidi）路径的实现，字模属性与 get_glyph 保持一致，便于比对*/
+/*加载器路径的实现，字模属性与 get_glyph 保持一致，便于比对*/
 static ret_t test_font_init_glyphs(font_t* f, glyphs_t* glyphs, const wchar_t* str, uint32_t len,
                                    font_size_t font_size, font_raster_params_t* params) {
   uint32_t i = 0;
@@ -44,6 +48,7 @@ static ret_t test_font_init_glyphs(font_t* f, glyphs_t* glyphs, const wchar_t* s
   return_value_if_fail(ret == RET_OK, RET_FAIL);
 
   s_init_glyphs_calls++;
+  s_last_params_shaping = params != NULL ? params->shaping : FALSE;
   glyphs->font = f;
 
   for (i = 0; i < len; i++) {
@@ -58,8 +63,6 @@ static ret_t test_font_init_glyphs(font_t* f, glyphs_t* glyphs, const wchar_t* s
     glyphs->l2v_maps[i] = (int32_t)i;
     glyphs->v2l_maps[i] = (int32_t)i;
   }
-
-  (void)params;
 
   return RET_OK;
 }
@@ -86,7 +89,7 @@ static ret_t init_glyphs_with_shaping(font_t* f, glyphs_t* glyphs, const wchar_t
   return font_init_glyphs(f, glyphs, str, len, TEST_FONT_SIZE, &params);
 }
 
-/*shaping 为 FALSE 时走 get_glyph 快路径，为 TRUE 时走 init_glyphs*/
+/*shaping 开关只作为 params 下传，始终走 init_glyphs，避免引用字体缓存*/
 TEST(FontInitGlyphs, dispatch_by_shaping) {
   glyphs_t glyphs;
   font_t font;
@@ -100,8 +103,9 @@ TEST(FontInitGlyphs, dispatch_by_shaping) {
   s_get_glyph_calls = 0;
   s_init_glyphs_calls = 0;
   ASSERT_EQ(init_glyphs_with_shaping(&font, &glyphs, str, 3, FALSE), RET_OK);
-  ASSERT_EQ(s_init_glyphs_calls, 0);
-  ASSERT_EQ(s_get_glyph_calls, 3);
+  ASSERT_EQ(s_init_glyphs_calls, 1);
+  ASSERT_EQ(s_get_glyph_calls, 0);
+  ASSERT_EQ(s_last_params_shaping, FALSE);
   glyphs_deinit(&glyphs);
 
   s_get_glyph_calls = 0;
@@ -109,12 +113,13 @@ TEST(FontInitGlyphs, dispatch_by_shaping) {
   ASSERT_EQ(init_glyphs_with_shaping(&font, &glyphs, str, 3, TRUE), RET_OK);
   ASSERT_EQ(s_init_glyphs_calls, 1);
   ASSERT_EQ(s_get_glyph_calls, 0);
+  ASSERT_EQ(s_last_params_shaping, TRUE);
   glyphs_deinit(&glyphs);
 
   font_manager_deinit(&fm);
 }
 
-/*params 为 NULL 时按 font->params.shaping 选择实现*/
+/*params 为 NULL 时回退到 font->params，并仍走 init_glyphs*/
 TEST(FontInitGlyphs, null_params_use_font_params) {
   glyphs_t glyphs;
   font_t font;
@@ -129,8 +134,9 @@ TEST(FontInitGlyphs, null_params_use_font_params) {
   s_get_glyph_calls = 0;
   s_init_glyphs_calls = 0;
   ASSERT_EQ(font_init_glyphs(&font, &glyphs, str, 3, TEST_FONT_SIZE, NULL), RET_OK);
-  ASSERT_EQ(s_init_glyphs_calls, 0);
-  ASSERT_EQ(s_get_glyph_calls, 3);
+  ASSERT_EQ(s_init_glyphs_calls, 1);
+  ASSERT_EQ(s_get_glyph_calls, 0);
+  ASSERT_EQ(s_last_params_shaping, FALSE);
   glyphs_deinit(&glyphs);
 
   font.params.shaping = TRUE;
@@ -139,12 +145,13 @@ TEST(FontInitGlyphs, null_params_use_font_params) {
   ASSERT_EQ(font_init_glyphs(&font, &glyphs, str, 3, TEST_FONT_SIZE, NULL), RET_OK);
   ASSERT_EQ(s_init_glyphs_calls, 1);
   ASSERT_EQ(s_get_glyph_calls, 0);
+  ASSERT_EQ(s_last_params_shaping, TRUE);
   glyphs_deinit(&glyphs);
 
   font_manager_deinit(&fm);
 }
 
-/*ASCII 文本：两条路径的长度、宽度、逐字模属性和索引映射必须一致*/
+/*ASCII 文本：不同 shaping 取值下长度、宽度、逐字模属性和索引映射必须一致*/
 TEST(FontInitGlyphs, ascii_equal_to_bidi_path) {
   uint32_t i = 0;
   glyphs_t g_fast;
@@ -176,7 +183,7 @@ TEST(FontInitGlyphs, ascii_equal_to_bidi_path) {
     ASSERT_EQ(a->h, b->h);
     ASSERT_EQ(a->str_count, b->str_count);
     ASSERT_EQ(a->glyph_count, b->glyph_count);
-    /*快路径没有映射表，按恒等返回；通用路径填的也是恒等表*/
+    /*测试字体两条路径都填恒等映射表*/
     ASSERT_EQ(glyphs_get_glyph_index_from_str_index(&g_fast, i), (int32_t)i);
     ASSERT_EQ(glyphs_get_glyph_index_from_str_index(&g_full, i), (int32_t)i);
     ASSERT_EQ(glyphs_get_str_index_from_glyph_index(&g_fast, i), (int32_t)i);
@@ -188,7 +195,7 @@ TEST(FontInitGlyphs, ascii_equal_to_bidi_path) {
   font_manager_deinit(&fm);
 }
 
-/*中日韩：BMP 内的 CJK 字符不参与重排和变形，两条路径也必须一致*/
+/*中日韩：BMP 内的 CJK 字符不参与重排和变形，不同 shaping 取值也必须一致*/
 TEST(FontInitGlyphs, cjk_equal_to_bidi_path) {
   uint32_t i = 0;
   glyphs_t g_fast;

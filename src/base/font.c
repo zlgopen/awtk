@@ -56,32 +56,6 @@ ret_t font_get_glyph(font_t* f, wchar_t chr, font_size_t font_size, glyph_t* g) 
   return f->get_glyph(f, chr, font_size, g);
 }
 
-static ret_t font_init_glyphs_without_shaping(font_t* f, glyphs_t* glyphs, const wchar_t* str,
-                                              uint32_t len, font_size_t font_size) {
-  uint32_t i = 0;
-  return_value_if_fail(f->get_glyph != NULL, RET_NOT_IMPL);
-
-  font_vmetrics_t vmetrics = font_get_vmetrics(f, font_size);
-  ret_t ret = glyphs_init(glyphs, (wchar_t*)str, len, len, FALSE, font_size, &vmetrics);
-  return_value_if_fail(ret == RET_OK, RET_FAIL);
-
-  glyphs->font = f;
-
-  for (i = 0; i < len; i++) {
-    glyph_t* g = &glyphs->glyphs[i];
-    wchar_t c = str[i];
-    if (f->get_glyph(f, c, font_size, g) != RET_OK) {
-      g->w = 0;
-      g->h = 0;
-    }
-    g->chr = (uint16_t)c;
-    g->str_count = 1;
-    g->glyph_count = 1;
-  }
-
-  return RET_OK;
-}
-
 ret_t font_init_glyphs(font_t* f, glyphs_t* glyphs, const wchar_t* str, uint32_t len,
                        font_size_t font_size, font_raster_params_t* params) {
   ret_t ret = RET_OK;
@@ -97,11 +71,8 @@ ret_t font_init_glyphs(font_t* f, glyphs_t* glyphs, const wchar_t* str, uint32_t
   if (system_info() != NULL) font_size *= system_info()->device_pixel_ratio;
 #endif
 
-  if (!params->shaping) {
-    ret = font_init_glyphs_without_shaping(f, glyphs, str, len, font_size);
-  } else {
-    ret = f->init_glyphs(f, glyphs, str, len, font_size, params);
-  }
+  // 无 shaping 时也必须走加载器路径，避免 glyphs_t 引用字体缓存。
+  ret = f->init_glyphs(f, glyphs, str, len, font_size, params);
 
   if (ret == RET_OK) {
     int32_t id =
@@ -443,9 +414,16 @@ float_t glyphs_measure(glyphs_t* glyphs, uint32_t start, uint32_t len) {
 }
 
 ret_t glyphs_deinit(glyphs_t* glyphs) {
+  uint32_t i = 0;
   return_value_if_fail(glyphs != NULL, RET_BAD_PARAMS);
 
   glyphs->valid = FALSE;
+
+  if (glyphs->destroy_glyph != NULL && glyphs->glyphs != NULL) {
+    for (i = 0; i < glyphs->length; i++) {
+      glyphs->destroy_glyph(glyphs->glyphs + i);
+    }
+  }
 
   if (glyphs->font != NULL) {
     emitter_off_by_func(EMITTER(glyphs->font->fm), EVT_ASSET_MANAGER_UNLOAD_ASSET,
@@ -456,6 +434,7 @@ ret_t glyphs_deinit(glyphs_t* glyphs) {
   TKMEM_FREE(glyphs->v2l_maps);
   TKMEM_FREE(glyphs->glyphs);
   TKMEM_FREE(glyphs->str);
+  memset(glyphs, 0x00, sizeof(glyphs_t));
 
   return RET_OK;
 }

@@ -80,7 +80,38 @@ static FT_F26Dot6 font_ft_get_char_size(FT_Face face, font_size_t font_size) {
   return (FT_F26Dot6)tk_roundi(pixel_size * 64);
 }
 
-static ret_t font_ft_get_glyph_impl(font_t* f, uint32_t c, font_size_t font_size, glyph_t* g) {
+static ret_t font_ft_destroy_glyph_data(void* data);
+
+static ret_t font_ft_copy_glyph_data(const FT_Bitmap* bitmap, glyph_t* g) {
+  int pitch = 0;
+  int rows = 0;
+  uint32_t size = 0;
+  const uint8_t* src = NULL;
+
+  return_value_if_fail(bitmap != NULL && g != NULL && bitmap->buffer != NULL, RET_BAD_PARAMS);
+  return_value_if_fail(bitmap->rows > 0, RET_BAD_PARAMS);
+
+  rows = (int)bitmap->rows;
+  pitch = bitmap->pitch;
+  src = bitmap->buffer;
+  if (pitch < 0) {
+    src += (rows - 1) * pitch;
+    pitch = -pitch;
+  }
+
+  size = (uint32_t)pitch * bitmap->rows;
+  return_value_if_fail(size > 0, RET_BAD_PARAMS);
+
+  g->pitch = (uint8_t)pitch;
+  g->data = TKMEM_ALLOC(size);
+  return_value_if_fail(g->data != NULL, RET_OOM);
+  memcpy((void*)g->data, src, size);
+
+  return RET_OK;
+}
+
+static ret_t font_ft_get_glyph_impl(font_t* f, uint32_t c, font_size_t font_size, glyph_t* g,
+                                    bool_t add_glyph_cache) {
   font_ft_t* font = (font_ft_t*)f;
   ft_fontinfo* sf = &(font->ft_font);
   FT_Glyph glyph;
@@ -109,23 +140,32 @@ static ret_t font_ft_get_glyph_impl(font_t* f, uint32_t c, font_size_t font_size
     g->glyph_index = FT_Get_Char_Index(sf->face, c);
 
     if (g->data != NULL) {
-      glyph_ft_t* g_ft = glyph_ft_create();
-      if (g_ft != NULL) {
-        if (glyf->bitmap.pixel_mode == FT_PIXEL_MODE_MONO) {
-          g->format = GLYPH_FMT_MONO;
+      if (glyf->bitmap.pixel_mode == FT_PIXEL_MODE_MONO) {
+        g->format = GLYPH_FMT_MONO;
+      }
+
+      if (add_glyph_cache) {
+        glyph_ft_t* g_ft = glyph_ft_create();
+        if (g_ft != NULL) {
+          g_ft->glyph = *g;
+          g_ft->handle = glyph;
+          if (glyph_cache_add(font->cache, c, font_size, (glyph_t*)(g_ft)) != RET_OK) {
+            TKMEM_FREE(g_ft);
+            g_ft = NULL;
+          }
         }
 
-        g_ft->glyph = *g;
-        g_ft->handle = glyph;
-        if (glyph_cache_add(font->cache, c, font_size, (glyph_t*)(g_ft)) != RET_OK) {
-          TKMEM_FREE(g_ft);
-          g_ft = NULL;
+        if (g_ft == NULL) {
+          FT_Done_Glyph(glyph);
+          log_warn("out of memory\n");
+          g->data = NULL;
         }
-      }
-      if (g_ft == NULL) {
+      } else {
+        ret_t copy_ret = font_ft_copy_glyph_data(&glyf->bitmap, g);
         FT_Done_Glyph(glyph);
-        log_warn("out of memory\n");
-        g->data = NULL;
+        if (copy_ret != RET_OK) {
+          g->data = NULL;
+        }
       }
     } else {
       FT_Done_Glyph(glyph);
@@ -140,7 +180,7 @@ static ret_t font_ft_get_glyph(font_t* f, wchar_t c, font_size_t font_size, glyp
   if (glyph_cache_lookup(font->cache, c, font_size, g) == RET_OK) {
     return RET_OK;
   }
-  return font_ft_get_glyph_impl(f, c, font_size, g);
+  return font_ft_get_glyph_impl(f, c, font_size, g, TRUE);
 }
 
 static ret_t font_ft_init_glyphs(font_t* f, glyphs_t* glyphs, const wchar_t* str, uint32_t len,
@@ -159,6 +199,7 @@ static ret_t font_ft_init_glyphs(font_t* f, glyphs_t* glyphs, const wchar_t* str
     ret = glyphs_init(glyphs, b.vis_str, b.vis_str_size, len, TRUE, font_size, &vmetrics);
     goto_error_if_fail(ret == RET_OK);
     glyphs->font = f;
+    glyphs->destroy_glyph = font_ft_destroy_glyph_data;
     ret = RET_FAIL;
 
     for (visual_index = 0; visual_index < b.vis_str_size;
@@ -177,11 +218,9 @@ static ret_t font_ft_init_glyphs(font_t* f, glyphs_t* glyphs, const wchar_t* str
       glyphs->v2l_maps[glyph_index] = (int32_t)logical_index;
 
       g = &glyphs->glyphs[glyph_index];
-      if (glyph_cache_lookup(font->cache, c, font_size, g) != RET_OK) {
-        if (font_ft_get_glyph_impl(f, c, font_size, g) != RET_OK) {
-          g->w = 0;
-          g->h = 0;
-        }
+      if (font_ft_get_glyph_impl(f, c, font_size, g, FALSE) != RET_OK) {
+        g->w = 0;
+        g->h = 0;
       }
       // chr只有16位，非BMP字符保存高代理，避免光标映射取到低代理。
       g->chr = (uint16_t)str[logical_index];
@@ -242,6 +281,16 @@ static ret_t font_ft_destroy(font_t* f) {
 
 static ret_t destroy_glyph(void* data) {
   return glyph_ft_destory((glyph_ft_t*)(data));
+}
+
+static ret_t font_ft_destroy_glyph_data(void* data) {
+  glyph_t* g = (glyph_t*)data;
+  if (g != NULL) {
+    TKMEM_FREE(g->data);
+    memset(g, 0x00, sizeof(glyph_t));
+  }
+
+  return RET_OK;
 }
 
 static font_t* font_ft_create_ex(const char* name, const uint8_t* buff, uint32_t size,

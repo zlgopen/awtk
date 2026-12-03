@@ -55,7 +55,6 @@ typedef struct _font_hb_stb_t {
   font_t base;
   stbtt_fontinfo stb_font;
   glyph_cache_t* cache;
-  glyph_cache_t* hb_cache;
   int ascent;
   int descent;
   int line_gap;
@@ -154,8 +153,11 @@ static font_vmetrics_t font_hb_stb_get_vmetrics(font_t* f, font_size_t font_size
   return vmetrics;
 }
 
+static ret_t font_hb_stb_destroy_glyph_data(void* data);
+
 static glyph_t* font_hb_stb_get_glyph_impl(font_t* f, uint32_t c, font_size_t font_size,
-                                           hb_str_t* hb_str, glyph_t* g) {
+                                           hb_str_t* hb_str, glyph_t* g,
+                                           bool_t add_glyph_cache) {
   int x = 0;
   int y = 0;
   int w = 0;
@@ -164,7 +166,6 @@ static glyph_t* font_hb_stb_get_glyph_impl(font_t* f, uint32_t c, font_size_t fo
   int advance = 0;
   glyph_t* gg = NULL;
   uint8_t* bitmap = NULL;
-  hb_info_t* hb_info = NULL;
   font_hb_stb_t* font = (font_hb_stb_t*)f;
   stbtt_fontinfo* sf = &(font->stb_font);
   float scale = font_hb_stb_get_scale(sf, font_size);
@@ -204,30 +205,24 @@ static glyph_t* font_hb_stb_get_glyph_impl(font_t* f, uint32_t c, font_size_t fo
     } else {
       g->data = bitmap;
     }
+
     return_value_if_fail(g->data != NULL, NULL);
 
-    gg = glyph_clone(g);
-    if (gg != NULL) {
-      if (hb_str != NULL) {
-        if (glyph_cache_add(font->hb_cache, hb_str->cur_gid, font_size, gg) != RET_OK) {
-          TKMEM_FREE(gg);
-          gg = NULL;
-        }
-      } else {
-        if (glyph_cache_add(font->cache, c, font_size, gg) != RET_OK) {
-          TKMEM_FREE(gg);
-          gg = NULL;
-        }
+    if (add_glyph_cache) {
+      gg = glyph_clone(g);
+      if (gg != NULL && glyph_cache_add(font->cache, c, font_size, gg) != RET_OK) {
+        TKMEM_FREE(gg);
+        gg = NULL;
       }
-    }
-    if (gg == NULL) {
-      STBTT_free(g->data, NULL);
-      log_warn("out of memory\n");
-      g->data = NULL;
+      if (gg == NULL) {
+        STBTT_free(g->data, NULL);
+        log_warn("out of memory\n");
+        g->data = NULL;
+      }
     }
   }
 
-  return gg;
+  return add_glyph_cache ? gg : g;
 }
 
 static ret_t font_hb_stb_get_glyph(font_t* f, wchar_t c, font_size_t font_size, glyph_t* g) {
@@ -235,8 +230,10 @@ static ret_t font_hb_stb_get_glyph(font_t* f, wchar_t c, font_size_t font_size, 
   if (glyph_cache_lookup(font->cache, c, font_size, g) == RET_OK) {
     return RET_OK;
   }
-  return font_hb_stb_get_glyph_impl(f, c, font_size, NULL, g) != NULL || c == ' ' ? RET_OK
-                                                                                  : RET_NOT_FOUND;
+
+  return font_hb_stb_get_glyph_impl(f, c, font_size, NULL, g, TRUE) != NULL || c == ' '
+             ? RET_OK
+             : RET_NOT_FOUND;
 }
 
 static ret_t font_hb_stb_init_glyphs(font_t* f, glyphs_t* glyphs, const wchar_t* str,
@@ -268,6 +265,7 @@ static ret_t font_hb_stb_init_glyphs(font_t* f, glyphs_t* glyphs, const wchar_t*
                         font_size, &vmetrics);
       return_value_if_fail(ret == RET_OK, RET_FAIL);
       glyphs->font = f;
+      glyphs->destroy_glyph = font_hb_stb_destroy_glyph_data;
       hb_info = str_info->hb_info;
       hb_str.hb_info = str_info->hb_info;
       glyph_count = str_info->hb_info_size;
@@ -281,6 +279,7 @@ static ret_t font_hb_stb_init_glyphs(font_t* f, glyphs_t* glyphs, const wchar_t*
         return RET_FAIL;
       }
       glyphs->font = f;
+      glyphs->destroy_glyph = font_hb_stb_destroy_glyph_data;
       hb_str.hb_info = hb_info;
 #endif /* WITH_HARFBUZZ_DATA_TEXT_SHAPING */
       for (i = 0; i < glyph_count; ++i) {
@@ -289,12 +288,10 @@ static ret_t font_hb_stb_init_glyphs(font_t* f, glyphs_t* glyphs, const wchar_t*
         wchar_t c = cluster < len ? str[cluster] : 0;
         hb_str.cur_index = i;
         hb_str.cur_gid = hb_info[i].glyphid;
-        if (glyph_cache_lookup(font->hb_cache, hb_info[i].glyphid, font_size,
-                               &glyphs->glyphs[i]) != RET_OK) {
-          if (font_hb_stb_get_glyph_impl(f, c, font_size, &hb_str, &glyphs->glyphs[i]) == NULL) {
-            glyphs->glyphs[i].w = 0;
-            glyphs->glyphs[i].h = 0;
-          }
+        if (font_hb_stb_get_glyph_impl(f, c, font_size, &hb_str, &glyphs->glyphs[i], FALSE) ==
+            NULL) {
+          glyphs->glyphs[i].w = 0;
+          glyphs->glyphs[i].h = 0;
         }
         // 同一个 glyph 在不同字符上的 offset/advance 可能不同，不能随位图一起缓存。
         font_hb_stb_apply_hb_info(&glyphs->glyphs[i], &hb_info[i], scale);
@@ -309,6 +306,7 @@ static ret_t font_hb_stb_init_glyphs(font_t* f, glyphs_t* glyphs, const wchar_t*
       ret = glyphs_init(glyphs, (wchar_t*)str, b.vis_str_size, len, TRUE, font_size, &vmetrics);
       goto_error_if_fail(ret == RET_OK);
       glyphs->font = f;
+      glyphs->destroy_glyph = font_hb_stb_destroy_glyph_data;
       ret = RET_FAIL;
 
       for (visual_index = 0; visual_index < b.vis_str_size;
@@ -327,11 +325,9 @@ static ret_t font_hb_stb_init_glyphs(font_t* f, glyphs_t* glyphs, const wchar_t*
         glyphs->v2l_maps[glyph_index] = (int32_t)logical_index;
 
         g = &glyphs->glyphs[glyph_index];
-        if (glyph_cache_lookup(font->cache, c, font_size, g) != RET_OK) {
-          if (font_hb_stb_get_glyph_impl(f, c, font_size, NULL, g) == NULL) {
-            g->w = 0;
-            g->h = 0;
-          }
+        if (font_hb_stb_get_glyph_impl(f, c, font_size, NULL, g, FALSE) == NULL) {
+          g->w = 0;
+          g->h = 0;
         }
         // chr只有16位，非BMP字符保存高代理，避免光标映射取到低代理。
         g->chr = (uint16_t)str[logical_index];
@@ -363,7 +359,6 @@ error:
 static ret_t font_hb_stb_shrink_cache(font_t* f, uint32_t cache_nr) {
   font_hb_stb_t* font = (font_hb_stb_t*)f;
 
-  glyph_cache_shrink(font->hb_cache, cache_nr);
   return glyph_cache_shrink(font->cache, cache_nr);
 }
 
@@ -386,13 +381,22 @@ static ret_t font_hb_stb_destroy(font_t* f) {
 #endif /* WITH_HARFBUZZ_DATA_TEXT_SHAPING */
 
   glyph_cache_destroy(font->cache);
-  glyph_cache_destroy(font->hb_cache);
 #ifdef WITH_HARFBUZZ_TEXT_SHAPING
   hb_font_destroy(font->font);
   hb_face_destroy(font->face);
   hb_blob_destroy(font->blob);
 #endif /*WITH_HARFBUZZ_TEXT_SHAPING*/
   TKMEM_FREE(f);
+
+  return RET_OK;
+}
+
+static ret_t font_hb_stb_destroy_glyph_data(void* data) {
+  glyph_t* g = (glyph_t*)data;
+  if (g != NULL) {
+    STBTT_free(g->data, NULL);
+    memset(g, 0x00, sizeof(glyph_t));
+  }
 
   return RET_OK;
 }
@@ -425,13 +429,6 @@ static font_t* font_hb_stb_create_ex(const char* name, const uint8_t* buff, uint
     TKMEM_FREE(f);
     return NULL;
   }
-  f->hb_cache = glyph_cache_create(TK_GLYPH_CACHE_NR, destroy_glyph);
-  if (f->hb_cache == NULL) {
-    glyph_cache_destroy(f->cache);
-    TKMEM_FREE(f);
-    return NULL;
-  }
-
   f->mono = mono;
   f->base.match = font_hb_stb_match;
   f->base.destroy = font_hb_stb_destroy;

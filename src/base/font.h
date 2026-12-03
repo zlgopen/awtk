@@ -257,6 +257,8 @@ typedef struct _glyphs_t {
   int16_t ascent;
   int16_t descent;
   bool_t valid;
+  // glyph 数据销毁函数，为 NULL 时表示 glyphs 不拥有数据。
+  tk_destroy_t destroy_glyph;
 } glyphs_t;
 
 /**
