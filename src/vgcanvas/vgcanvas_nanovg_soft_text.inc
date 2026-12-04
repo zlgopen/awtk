@@ -71,28 +71,6 @@ static ret_t vgcanvas_nanovg_soft_text_ensure_font(vgcanvas_nanovg_t* canvas,
   return RET_OK;
 }
 
-static ret_t vgcanvas_nanovg_soft_text_get_glyph(vgcanvas_nanovg_t* canvas, wchar_t chr,
-                                                 glyph_t* glyph) {
-  ret_t ret = RET_FAIL;
-  font_t* font = canvas->awtk_font;
-
-  if (font != NULL) {
-    ret = font_get_glyph(font, chr, canvas->awtk_font_size, glyph);
-    if (ret == RET_OK && glyph->data != NULL || chr == L' ') {
-      return RET_OK;
-    }
-  }
-
-  if (canvas->awtk_fallback_font != NULL && canvas->awtk_fallback_font != font) {
-    ret = font_get_glyph(canvas->awtk_fallback_font, chr, canvas->awtk_font_size, glyph);
-    if ((ret == RET_OK && glyph->data != NULL) || chr == L' ') {
-      return RET_OK;
-    }
-  }
-
-  return RET_FAIL;
-}
-
 static uint32_t vgcanvas_nanovg_soft_text_get_row_pitch(const glyph_t* glyph) {
   if (glyph->pitch > 0) {
     return glyph->pitch;
@@ -289,30 +267,37 @@ static ret_t vgcanvas_nanovg_soft_text_set_text_baseline(vgcanvas_t* vgcanvas,
   return RET_OK;
 }
 
+static ret_t vgcanvas_nanovg_soft_text_init_glyphs(vgcanvas_nanovg_t* canvas, glyphs_t* glyphs) {
+  font_t* font = NULL;
+  return_value_if_fail(canvas != NULL && glyphs != NULL, RET_BAD_PARAMS);
+  return_value_if_fail(vgcanvas_nanovg_soft_text_ensure_font(canvas, canvas->base.font) == RET_OK,
+                        RET_FAIL);
+
+  font = canvas->awtk_font != NULL ? canvas->awtk_font : canvas->awtk_fallback_font;
+  return_value_if_fail(font_init_glyphs(font, glyphs, canvas->tmp_wstr.str, canvas->tmp_wstr.size,
+                                        canvas->awtk_font_size, NULL) == RET_OK,
+                        RET_FAIL);
+
+  return RET_OK;
+}
+
 static float_t vgcanvas_nanovg_soft_text_measure_text(vgcanvas_t* vgcanvas, const char* text) {
-  uint32_t i = 0;
-  int32_t width = 0;
-  uint32_t text_len = 0;
-  wchar_t* ws = NULL;
+  float_t width = 0;
+  glyphs_t glyphs;
   vgcanvas_nanovg_t* canvas = (vgcanvas_nanovg_t*)vgcanvas;
-  ret_t ret = vgcanvas_nanovg_soft_text_ensure_font(canvas, vgcanvas->font);
-  return_value_if_fail(ret == RET_OK && text != NULL, 0);
+  return_value_if_fail(vgcanvas_nanovg_soft_text_ensure_font(canvas, vgcanvas->font) == RET_OK, 0);
+  return_value_if_fail(text != NULL, 0);
 
-  text_len = (uint32_t)strlen(text);
-  ws = (wchar_t*)TKMEM_ZALLOCN(wchar_t, text_len + 1);
-  return_value_if_fail(ws != NULL, 0);
-
-  tk_utf8_to_utf16(text, ws, text_len + 1);
-  for (i = 0; ws[i] != 0; i++) {
-    glyph_t glyph;
-    memset(&glyph, 0x00, sizeof(glyph));
-    if (vgcanvas_nanovg_soft_text_get_glyph(canvas, ws[i], &glyph) == RET_OK) {
-      width += glyph.advance;
-    }
+  return_value_if_fail(wstr_set_utf8(&(canvas->tmp_wstr), text) == RET_OK, 0);
+  if (canvas->tmp_wstr.size == 0) {
+    return 0;
   }
-  TKMEM_FREE(ws);
 
-  return (float_t)width;
+  return_value_if_fail(vgcanvas_nanovg_soft_text_init_glyphs(canvas, &glyphs) == RET_OK, 0);
+  width = glyphs_measure(&glyphs, 0, glyphs_get_length(&glyphs));
+  glyphs_deinit(&glyphs);
+
+  return width;
 }
 
 static ret_t vgcanvas_nanovg_soft_text_get_text_metrics(vgcanvas_t* vgcanvas, float_t* ascent,
@@ -351,51 +336,61 @@ static ret_t vgcanvas_nanovg_soft_text_fill_text(vgcanvas_t* vgcanvas, const cha
   uint32_t i = 0;
   uint32_t run_nr = 0;
   int32_t image_id = 0;
-  wchar_t* ws = NULL;
   NVGpaint paint;
   font_vmetrics_t metrics;
   vgcanvas_soft_text_run_t* runs = NULL;
+  glyphs_t glyphs;
   vgcanvas_nanovg_t* canvas = (vgcanvas_nanovg_t*)vgcanvas;
-  ret_t ret = vgcanvas_nanovg_soft_text_ensure_font(canvas, vgcanvas->font);
-  return_value_if_fail(ret == RET_OK && text != NULL, RET_BAD_PARAMS);
+  ret_t ret = RET_OK;
+  return_value_if_fail(vgcanvas_nanovg_soft_text_ensure_font(canvas, vgcanvas->font) == RET_OK,
+                       RET_BAD_PARAMS);
+  return_value_if_fail(text != NULL, RET_BAD_PARAMS);
+  (void)max_width;
+
+  return_value_if_fail(wstr_set_utf8(&(canvas->tmp_wstr), text) == RET_OK, RET_FAIL);
+  if (canvas->tmp_wstr.size == 0) {
+    return RET_OK;
+  }
+
+  ret = vgcanvas_nanovg_soft_text_init_glyphs(canvas, &glyphs);
+  return_value_if_fail(ret == RET_OK, ret);
   metrics =
       font_get_vmetrics(canvas->awtk_font != NULL ? canvas->awtk_font : canvas->awtk_fallback_font,
                         canvas->awtk_font_size);
-  (void)max_width;
 
-  text_len = (uint32_t)strlen(text);
-  ws = (wchar_t*)TKMEM_ZALLOCN(wchar_t, text_len + 1);
+  text_len = glyphs_get_length(&glyphs);
   runs = (vgcanvas_soft_text_run_t*)TKMEM_ZALLOCN(vgcanvas_soft_text_run_t, text_len + 1);
-  return_value_if_fail(ws != NULL && runs != NULL, RET_OOM);
+  if (runs == NULL) {
+    glyphs_deinit(&glyphs);
+    return RET_OOM;
+  }
 
-  tk_utf8_to_utf16(text, ws, text_len + 1);
-  for (i = 0; ws[i] != 0; i++) {
-    glyph_t glyph;
-    memset(&glyph, 0x00, sizeof(glyph));
-    if (vgcanvas_nanovg_soft_text_get_glyph(canvas, ws[i], &glyph) != RET_OK) {
+  for (i = 0; i < text_len; i++) {
+    const glyph_t* glyph = glyphs_get(&glyphs, i);
+    if (glyph == NULL) {
       continue;
     }
 
-    runs[run_nr].glyph = glyph;
+    runs[run_nr].glyph = *glyph;
     runs[run_nr].pen_x = pen_x;
     if (run_nr == 0) {
-      min_x = pen_x + glyph.x;
-      min_y = glyph.y;
-      max_x = pen_x + glyph.x + glyph.w;
-      max_y = glyph.y + glyph.h;
+      min_x = pen_x + glyph->x;
+      min_y = glyph->y;
+      max_x = pen_x + glyph->x + glyph->w;
+      max_y = glyph->y + glyph->h;
     } else {
-      min_x = tk_min(min_x, pen_x + glyph.x);
-      min_y = tk_min(min_y, (int32_t)glyph.y);
-      max_x = tk_max(max_x, pen_x + glyph.x + glyph.w);
-      max_y = tk_max(max_y, (int32_t)(glyph.y + glyph.h));
+      min_x = tk_min(min_x, pen_x + glyph->x);
+      min_y = tk_min(min_y, (int32_t)glyph->y);
+      max_x = tk_max(max_x, pen_x + glyph->x + glyph->w);
+      max_y = tk_max(max_y, (int32_t)(glyph->y + glyph->h));
     }
-    pen_x += glyph.advance;
+    pen_x += glyph->advance;
     run_nr++;
   }
 
   if (run_nr == 0 || max_x <= min_x || max_y <= min_y) {
-    TKMEM_FREE(ws);
     TKMEM_FREE(runs);
+    glyphs_deinit(&glyphs);
     return RET_OK;
   }
 
@@ -443,8 +438,8 @@ static ret_t vgcanvas_nanovg_soft_text_fill_text(vgcanvas_t* vgcanvas, const cha
     nvgRestore(vg);
   }
 
-  TKMEM_FREE(ws);
   TKMEM_FREE(runs);
+  glyphs_deinit(&glyphs);
 
   return ret == RET_STOP ? RET_OK : ret;
 }
