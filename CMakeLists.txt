@@ -289,3 +289,23 @@ endif()
 if(AWTK_BUILD_DEMOS)
   add_subdirectory(demos)
 endif()
+
+if(AW_VISPRO AND AWTK_BUILD_TESTS)
+  enable_testing()
+  add_library(awtk_gtest STATIC "${CMAKE_SOURCE_DIR}/3rd/gtest/googletest/src/gtest-all.cc")
+  target_include_directories(awtk_gtest PUBLIC
+    "${CMAKE_SOURCE_DIR}/3rd/gtest/googletest"
+    "${CMAKE_SOURCE_DIR}/3rd/gtest/googletest/include"
+  )
+  target_compile_features(awtk_gtest PUBLIC cxx_std_11)
+  awtk_apply_common_compile_definitions(awtk_gtest)
+
+  add_executable(widget_cmd_ext_test
+    "${CMAKE_SOURCE_DIR}/tests/widget_cmd_ext_test.cc"
+  )
+  target_include_directories(widget_cmd_ext_test PRIVATE ${AWTK_SRC_INCLUDES})
+  target_link_libraries(widget_cmd_ext_test PRIVATE awtk awtk_gtest Threads::Threads)
+  target_compile_features(widget_cmd_ext_test PRIVATE cxx_std_11)
+  awtk_apply_common_compile_definitions(widget_cmd_ext_test)
+  add_test(NAME widget_cmd_ext_test COMMAND widget_cmd_ext_test)
+endif()

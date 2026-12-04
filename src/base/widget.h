@@ -91,6 +91,30 @@ typedef ret_t (*widget_get_only_active_children_t)(widget_t* widget, darray_t* a
 
 typedef ret_t (*widget_exec_t)(widget_t* widget, const char* args);
 
+#ifdef AW_VISPRO
+/**
+ * @method widget_can_exec
+ * 判断控件是否可执行指定命令（aw-vispro）。
+ * @param {widget_t*} widget 控件对象。
+ * @param {const char*} name 命令名。
+ * @param {const char*} args 命令参数（独立字符串，可为 NULL）。
+ * @return {bool_t} 可执行返回 TRUE，否则返回 FALSE。
+ */
+typedef bool_t (*widget_can_exec_t)(widget_t* widget, const char* name, const char* args);
+
+/**
+ * @method widget_exec_ex
+ * 执行控件命令并可选写出结果（aw-vispro）。
+ * @param {widget_t*} widget 控件对象。
+ * @param {const char*} name 命令名。
+ * @param {const char*} args 命令参数（独立字符串，可为 NULL）。
+ * @param {value_t*} result 成功时可由命令写入；不可为 NULL。
+ * @return {ret_t} 返回 RET_OK 表示成功，否则表示失败。
+ */
+typedef ret_t (*widget_exec_ex_t)(widget_t* widget, const char* name, const char* args,
+                                  value_t* result);
+#endif /*AW_VISPRO*/
+
 typedef struct _widget_cmd_t {
   const char* name;
   widget_exec_t exec;
@@ -3616,6 +3640,83 @@ ret_t widget_reload_style_recursive(widget_t* widget);
 #define WIDGET_EXEC_STOP_ANIMATOR "stop_animator"
 #define WIDGET_EXEC_PAUSE_ANIMATOR "pause_animator"
 #define WIDGET_EXEC_DESTROY_ANIMATOR "destroy_animator"
+
+#ifdef AW_VISPRO
+#define WIDGET_CMD_SET_TEXT "set-text"
+#define WIDGET_CMD_CLICK "click"
+#define WIDGET_CMD_HIGHLIGHT "highlight"
+#define WIDGET_CMD_CHECK "check"
+#define WIDGET_CMD_SAVE_DATA "save-data"
+#define WIDGET_CMD_LOAD_DATA "load-data"
+#define WIDGET_CMD_SAVE_TO_FILE "save-to-file"
+#define WIDGET_CMD_LOAD_FROM_FILE "load-from-file"
+#define WIDGET_CMD_OPEN_WINDOW "open-window"
+#define WIDGET_CMD_CLOSE_WINDOW "close-window"
+#define WIDGET_CMD_CLEAR "clear"
+#define WIDGET_CMD_APPEND "append"
+#define WIDGET_CMD_BACKSPACE "backspace"
+#define WIDGET_CMD_COPY "copy"
+#define WIDGET_CMD_CUT "cut"
+#define WIDGET_CMD_PASTE "paste"
+#define WIDGET_CMD_SELECT_ALL "select-all"
+#define WIDGET_PROP_ID "id"
+
+/**
+ * @method widget_can_exec
+ * 判断控件是否可执行指定命令。
+ * @annotation ["scriptable"]
+ * @param {widget_t*} widget 控件对象。
+ * @param {const char*} name 命令名。
+ * @param {const char*} args 命令参数（独立字符串，可为 NULL）。
+ *
+ * @return {bool_t} 可执行返回 TRUE，否则返回 FALSE。
+ */
+bool_t widget_can_exec(widget_t* widget, const char* name, const char* args);
+
+/**
+ * @method widget_exec
+ * 执行控件命令（丢弃结果）。
+ * @annotation ["scriptable"]
+ * @param {widget_t*} widget 控件对象。
+ * @param {const char*} name 命令名。
+ * @param {const char*} args 命令参数（独立字符串，可为 NULL）。
+ *
+ * @return {ret_t} 返回 RET_OK 表示成功，否则表示失败。
+ */
+ret_t widget_exec(widget_t* widget, const char* name, const char* args);
+
+/**
+ * @method widget_exec_ex
+ * 执行控件命令并可写出结果。
+ * @annotation ["scriptable"]
+ * @param {widget_t*} widget 控件对象。
+ * @param {const char*} name 命令名。
+ * @param {const char*} args 命令参数（独立字符串，可为 NULL）。
+ * @param {value_t*} result 结果；不可为 NULL。是否写入由注册的处理函数决定。
+ *
+ * @return {ret_t} 返回 RET_OK 表示成功，否则表示失败。
+ */
+ret_t widget_exec_ex(widget_t* widget, const char* name, const char* args, value_t* result);
+
+/**
+ * @method widget_register_cmds
+ * 为某个控件类型注册命令处理函数对（aw-vispro）。
+ *
+ * 命令分发按 widget->vt 到父虚表的顺序，依据 vt->type 在注册表中查找处理函数；
+ * 某层返回 FALSE / RET_NOT_IMPL 时继续查父类型。对同一 type 再次注册会整体替换。
+ * can_exec 与 exec_ex 同时为 NULL 时，注销该 type 的注册。
+ * type 指针须在注册有效期内保持有效（通常传 WIDGET_TYPE_* 常量，不拷贝）。
+ * 应在初始化阶段调用；注册表无锁。
+ *
+ * @param {const char*} type 控件类型（如 WIDGET_TYPE_LABEL）。
+ * @param {widget_can_exec_t} can_exec 判断命令是否可执行的函数，可为 NULL。
+ * @param {widget_exec_ex_t} exec_ex 执行命令的函数，可为 NULL。
+ *
+ * @return {ret_t} 返回 RET_OK 表示成功，否则表示失败。
+ */
+ret_t widget_register_cmds(const char* type, widget_can_exec_t can_exec,
+                           widget_exec_ex_t exec_ex);
+#endif /*AW_VISPRO*/
 
 /* private */
 ret_t widget_stroke_border_rect_for_border_type(canvas_t* c, const rect_t* r, color_t bd,

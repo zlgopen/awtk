@@ -39,6 +39,9 @@ function(awtk_apply_common_compile_definitions _target)
     WITH_RES_TOOLS
     WITH_MAIN_LOOP_CONSOLE=1
   )
+  if(AW_VISPRO)
+    target_compile_definitions(${_target} PRIVATE AW_VISPRO=1)
+  endif()
   if(NOT AWTK_BIDI_BACKEND STREQUAL "fribidi")
     target_compile_definitions(${_target} PRIVATE SB_CONFIG_EXPERIMENTAL_TEXT_API=1)
   endif()

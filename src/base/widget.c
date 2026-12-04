@@ -2047,7 +2047,25 @@ static ret_t widget_do_exec(widget_t* widget, const char* cmd, const char* args)
   return RET_NOT_FOUND;
 }
 
-static ret_t widget_exec(widget_t* widget, const char* str) {
+#ifdef AW_VISPRO
+bool_t widget_exec_builtin_can_exec(const char* name) {
+  uint32_t i = 0;
+  return_value_if_fail(name != NULL, FALSE);
+
+  for (i = 0; i < ARRAY_SIZE(s_widget_cmds); i++) {
+    if (tk_str_eq(name, s_widget_cmds[i].name)) {
+      return TRUE;
+    }
+  }
+  return FALSE;
+}
+
+ret_t widget_exec_builtin(widget_t* widget, const char* name, const char* args) {
+  return widget_do_exec(widget, name, args);
+}
+#endif /*AW_VISPRO*/
+
+static ret_t widget_exec_packed(widget_t* widget, const char* str) {
   if (str != NULL) {
     char cmd[TK_NAME_LEN + 1] = {0};
     const char* args = strchr(str, ':');
@@ -2061,7 +2079,14 @@ static ret_t widget_exec(widget_t* widget, const char* str) {
       tk_strcpy(cmd, str);
     }
 
+#ifdef AW_VISPRO
+    {
+      ret_t ret = widget_exec(widget, cmd, args);
+      return ret == RET_NOT_IMPL ? RET_NOT_FOUND : ret;
+    }
+#else
     return widget_do_exec(widget, cmd, args);
+#endif /*AW_VISPRO*/
   } else {
     return RET_NOT_FOUND;
   }
@@ -2288,7 +2313,7 @@ ret_t widget_set_prop(widget_t* widget, const char* name, const value_t* v) {
   return_value_if_fail(widget->vt != NULL, RET_BAD_PARAMS);
 
   if (tk_str_eq(name, WIDGET_PROP_EXEC)) {
-    ret = widget_exec(widget, value_str(v));
+    ret = widget_exec_packed(widget, value_str(v));
     if (ret != RET_NOT_FOUND) {
       return ret;
     }

@@ -37,3 +37,4 @@ set(AWTK_SDL_VERSION "2" CACHE STRING "SDL backend: 2 (bundled 3rd/SDL) or 3 (fi
 set_property(CACHE AWTK_SDL_VERSION PROPERTY STRINGS 2 3)
 
 option(AWTK_RUN_IDL_CODEGEN "Run Node idl/def generators at build time (requires node; OFF skips)" OFF)
+option(AW_VISPRO "Enable aw-vispro command surface (widget_can_exec / widget_exec / widget_exec_ex)" OFF)
