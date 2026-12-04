@@ -1,5 +1,8 @@
 # 最新动态
 
+2026/12/04
+  * 修复python2执行scons编译报错(感谢俊杰提供补丁)
+
 2026/12/03
   * improve cache_clock(感谢兆坤提供补丁)
   * 修改 glyph_cache 的使用场景，将 glyphs 中 glyph 数据的生命周期交给 glyphs 自己管理(感谢泽武提供补丁)
