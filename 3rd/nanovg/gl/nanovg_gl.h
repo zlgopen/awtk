@@ -1494,6 +1494,7 @@ static void glnvg__renderFill(void* uptr, NVGpaint* paint,
     GLNVGpath* copy = &gl->paths[call->pathOffset + i];
     const NVGpath* path = &paths[i];
     memset(copy, 0, sizeof(GLNVGpath));
+    copy->winding = path->path_winding;
     if (path->nfill > 0) {
       copy->fillOffset = offset;
       copy->fillCount = path->nfill;
@@ -1506,7 +1507,6 @@ static void glnvg__renderFill(void* uptr, NVGpaint* paint,
     if (path->nstroke > 0) {
       copy->strokeOffset = offset;
       copy->strokeCount = path->nstroke;
-      copy->winding = path->path_winding;
       memcpy(&gl->verts[offset], path->stroke, sizeof(NVGvertex) * path->nstroke);
       offset += path->nstroke;
     }
