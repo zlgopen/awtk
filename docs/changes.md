@@ -4,6 +4,7 @@
   * 修复python2执行scons编译报错(感谢俊杰提供补丁)
   * agge 的 vgcanvas 支持字符整形功能(感谢泽武提供补丁)
   * 修复 nanovg fill 在 开启 HW 时部分情况下不正确的问题(感谢泽武提供补丁)
+  * 修复 mledit 在构建时设置 text 属性会出现光标来回跳转的问题(感谢泽武提供补丁)
 
 2026/12/03
   * improve cache_clock(感谢兆坤提供补丁)

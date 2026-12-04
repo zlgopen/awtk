@@ -409,8 +409,10 @@ static ret_t mledit_set_text(widget_t* widget, const value_t* v) {
   return_value_if_fail(wstr_from_value(&str, v) == RET_OK, RET_BAD_PARAMS);
 
   if (!wstr_equal(&(widget->text), &str)) {
+    uint32_t cursor = text_edit_get_cursor(mledit->model);
     text_edit_replace_text(mledit->model, 0, widget->text.size, str.str, str.size);
     mledit_update_text(widget);
+    mledit_set_cursor(widget, cursor);
     mledit_reset_text_edit_layout(mledit->model);
     mledit_dispatch_event(widget, EVT_VALUE_CHANGED);
     mledit_update_status(widget);
@@ -1371,7 +1373,6 @@ static ret_t mledit_init_idle_func(const idle_info_t* info) {
   mledit_t* mledit = MLEDIT(info->ctx);
   return_value_if_fail(mledit != NULL, RET_BAD_PARAMS);
 
-  mledit_set_cursor(WIDGET(mledit), 0);
   text_edit_get_state(mledit->model, &state);
   mledit_on_text_edit_state_changed(mledit, &state);
 
