@@ -3394,6 +3394,10 @@ ret_t widget_on_pointer_down_children(widget_t* widget, pointer_event_t* e) {
     if (widget->target != NULL) {
       widget_dispatch_leave_event(widget->target, e);
     }
+    /*leave 回调中 target 可能被销毁或移除，销毁/移除必经 detach 置 parent=NULL*/
+    if (target != NULL && target->parent == NULL) {
+      target = NULL;
+    }
     widget->target = target;
   }
 
@@ -3478,6 +3482,10 @@ ret_t widget_on_pointer_move_children(widget_t* widget, pointer_event_t* e) {
     if (ret == RET_STOP) {
       widget->target = NULL;
     } else {
+      /*leave 回调中 target 可能被销毁或移除，销毁/移除必经 detach 置 parent=NULL*/
+      if (target != NULL && target->parent == NULL) {
+        target = NULL;
+      }
       if (target != NULL) {
         widget_dispatch_enter_event(target, e);
       } else {

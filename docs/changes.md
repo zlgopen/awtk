@@ -2,6 +2,7 @@
 
 2026/12/07
   * fix mem_allocator_fixed_block_create(感谢兆坤提供补丁)
+  * 修复如果在pointer_leave事件移除鼠标所在的控件，可能出现野指针的问题(感谢培煌提供补丁)
 
 2026/12/04
   * 修复python2执行scons编译报错(感谢俊杰提供补丁)
