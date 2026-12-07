@@ -786,7 +786,7 @@ mem_allocator_t* mem_allocator_fixed_block_create(uint32_t size, uint32_t num) {
 
   return &ret->base;
 error:
-  mem_allocator_fixed_block_deinit(ret);
+  TKMEM_FREE(ret);
   return NULL;
 }
 

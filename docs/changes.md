@@ -1,5 +1,8 @@
 # 最新动态
 
+2026/12/07
+  * fix mem_allocator_fixed_block_create(感谢兆坤提供补丁)
+
 2026/12/04
   * 修复python2执行scons编译报错(感谢俊杰提供补丁)
   * agge 的 vgcanvas 支持字符整形功能(感谢泽武提供补丁)
