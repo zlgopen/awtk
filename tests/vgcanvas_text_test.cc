@@ -32,6 +32,7 @@ static ret_t test_font_get_glyph(font_t* f, wchar_t chr, uint16_t font_size, gly
   g->w = 4;
   g->h = 4;
   g->advance = 5;
+  g->chr = (uint16_t)chr;
 
   if (tf->is_fallback) {
     if (chr != L'B') {
@@ -68,6 +69,37 @@ static bool_t test_font_match(font_t* f, const char* name, uint16_t font_size) {
   return tk_str_eq(f->name, name) && tf->size == font_size;
 }
 
+static ret_t test_font_init_glyphs(font_t* f, glyphs_t* glyphs, const wchar_t* str, uint32_t len,
+                                   uint16_t font_size, font_raster_params_t* params) {
+  uint32_t i = 0;
+  ret_t ret = RET_FAIL;
+  font_t* fallback_font = NULL;
+  font_vmetrics_t vmetrics = font_get_vmetrics(f, font_size);
+
+  ret = glyphs_init(glyphs, (wchar_t*)str, len, len, TRUE, font_size, &vmetrics);
+  return_value_if_fail(ret == RET_OK, ret);
+
+  glyphs->font = f;
+  fallback_font = f->fm != NULL ? font_manager_get_font(f->fm, NULL, font_size) : NULL;
+
+  for (i = 0; i < len; i++) {
+    glyph_t* g = &glyphs->glyphs[i];
+    if (font_get_glyph(f, str[i], font_size, g) != RET_OK &&
+        (fallback_font == NULL || font_get_glyph(fallback_font, str[i], font_size, g) != RET_OK)) {
+      memset(g, 0x00, sizeof(glyph_t));
+      g->chr = (uint16_t)str[i];
+    }
+
+    g->str_count = 1;
+    g->glyph_count = 1;
+    glyphs->l2v_maps[i] = (int32_t)i;
+    glyphs->v2l_maps[i] = (int32_t)i;
+  }
+
+  (void)params;
+  return RET_OK;
+}
+
 static font_vmetrics_t test_font_get_vmetrics(font_t* f, uint16_t font_size) {
   font_vmetrics_t metrics = {0};
   (void)f;
@@ -92,6 +124,7 @@ static font_t* test_font_init(test_font_t* font, const char* name, font_size_t s
   font->is_fallback = fallback;
   font->base.match = test_font_match;
   font->base.get_glyph = test_font_get_glyph;
+  font->base.init_glyphs = test_font_init_glyphs;
   font->base.get_vmetrics = test_font_get_vmetrics;
   font->base.destroy = test_font_destroy;
 
