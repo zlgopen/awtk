@@ -517,7 +517,9 @@ static ret_t vgcanvas_nanovg_plus_set_text_baseline(vgcanvas_t* vgcanvas,
                                                     const char* text_baseline) {
   vgcanvas_nanovg_plus_t* canvas = (vgcanvas_nanovg_plus_t*)vgcanvas;
 
-  if (text_baseline[0] == 'b') {
+  if (tk_str_eq(text_baseline, "baseline")) {
+    canvas->text_align_v = NVGP_ALIGN_BASELINE;
+  } else if (text_baseline[0] == 'b') {
     canvas->text_align_v = NVGP_ALIGN_BOTTOM;
   } else if (text_baseline[0] == 'm') {
     canvas->text_align_v = NVGP_ALIGN_MIDDLE;
@@ -569,7 +571,9 @@ static ret_t vgcanvas_nanovg_plus_fill_text_by_glyphs(vgcanvas_t* vgcanvas, glyp
     x -= text_width;
   }
 
-  if (canvas->text_align_v == NVGP_ALIGN_MIDDLE) {
+  if (canvas->text_align_v == NVGP_ALIGN_BASELINE) {
+    baseline = 0;
+  } else if (canvas->text_align_v == NVGP_ALIGN_MIDDLE) {
     baseline = (ascent + descent) / 2;
   } else if (canvas->text_align_v == NVGP_ALIGN_BOTTOM) {
     baseline = descent;

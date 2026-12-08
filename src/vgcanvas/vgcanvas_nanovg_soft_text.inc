@@ -10,7 +10,8 @@ typedef enum _vgcanvas_soft_text_align_h_t {
 typedef enum _vgcanvas_soft_text_align_v_t {
   VGCANVAS_SOFT_TEXT_BASELINE_TOP = 0,
   VGCANVAS_SOFT_TEXT_BASELINE_MIDDLE = 1,
-  VGCANVAS_SOFT_TEXT_BASELINE_BOTTOM = 2
+  VGCANVAS_SOFT_TEXT_BASELINE_BOTTOM = 2,
+  VGCANVAS_SOFT_TEXT_BASELINE_BASELINE = 3
 } vgcanvas_soft_text_align_v_t;
 
 typedef struct _vgcanvas_soft_text_run_t {
@@ -256,7 +257,9 @@ static ret_t vgcanvas_nanovg_soft_text_set_text_baseline(vgcanvas_t* vgcanvas,
                                                          const char* text_baseline) {
   vgcanvas_nanovg_t* canvas = (vgcanvas_nanovg_t*)vgcanvas;
 
-  if (text_baseline[0] == 'b') {
+  if (tk_str_eq(text_baseline, "baseline")) {
+    canvas->text_align_v = VGCANVAS_SOFT_TEXT_BASELINE_BASELINE;
+  } else if (text_baseline[0] == 'b') {
     canvas->text_align_v = VGCANVAS_SOFT_TEXT_BASELINE_BOTTOM;
   } else if (text_baseline[0] == 'm') {
     canvas->text_align_v = VGCANVAS_SOFT_TEXT_BASELINE_MIDDLE;
@@ -409,6 +412,8 @@ static ret_t vgcanvas_nanovg_soft_text_fill_text(vgcanvas_t* vgcanvas, const cha
     base_y += (metrics.ascent + metrics.descent) / 2;
   } else if (canvas->text_align_v == VGCANVAS_SOFT_TEXT_BASELINE_BOTTOM) {
     base_y += metrics.descent;
+  } else if (canvas->text_align_v == VGCANVAS_SOFT_TEXT_BASELINE_BASELINE) {
+    // baseline 模式下 y 已经是字体基线坐标。
   } else {
     base_y += metrics.ascent;
   }

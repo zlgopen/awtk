@@ -980,7 +980,7 @@ ret_t vgcanvas_set_text_align(vgcanvas_t* vg, const char* value);
  *
  * @annotation ["scriptable"]
  * @param {vgcanvas_t*} vg vgcanvas对象。
- * @param {const char*} value 取值：top|middle|bottom，必须为常量字符串。
+ * @param {const char*} value 取值：top|middle|bottom|baseline，必须为常量字符串。
  *
  * @return {ret_t} 返回RET_OK表示成功，否则表示失败。
  */

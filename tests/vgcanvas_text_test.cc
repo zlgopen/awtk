@@ -116,6 +116,49 @@ static ret_t test_font_destroy(font_t* f) {
   return RET_OK;
 }
 
+typedef struct _test_pixel_bbox_t {
+  bool_t has_pixel;
+  int32_t min_y;
+  int32_t max_y;
+} test_pixel_bbox_t;
+
+static test_pixel_bbox_t test_vgcanvas_draw_text_get_bbox(const char* text_baseline, int32_t y) {
+  const int32_t w = 32;
+  const int32_t h = 64;
+  std::vector<uint8_t> buffer((size_t)w * (size_t)h * 4, 0);
+  test_pixel_bbox_t bbox = {FALSE, h, -1};
+  vgcanvas_t* vg = vgcanvas_create(w, h, w * 4, BITMAP_FMT_BGRA8888, buffer.data());
+
+  EXPECT_NE(vg, nullptr);
+  if (vg == nullptr) {
+    return bbox;
+  }
+
+  EXPECT_EQ(vgcanvas_set_font_size(vg, 16), RET_OK);
+  EXPECT_EQ(vgcanvas_set_font(vg, "main"), RET_OK);
+  EXPECT_EQ(vgcanvas_set_fill_color(vg, color_init(0xFF, 0xFF, 0xFF, 0xFF)), RET_OK);
+  EXPECT_EQ(vgcanvas_set_text_align(vg, "left"), RET_OK);
+  EXPECT_EQ(vgcanvas_set_text_baseline(vg, text_baseline), RET_OK);
+  EXPECT_EQ(vgcanvas_begin_frame(vg, NULL), RET_OK);
+  EXPECT_EQ(vgcanvas_clip_rect(vg, 0, 0, w, h), RET_OK);
+  EXPECT_EQ(vgcanvas_fill_text(vg, "A", 8, (float_t)y, 100), RET_OK);
+  EXPECT_EQ(vgcanvas_end_frame(vg), RET_OK);
+
+  for (int32_t row = 0; row < h; row++) {
+    for (int32_t col = 0; col < w; col++) {
+      size_t i = ((size_t)row * (size_t)w + (size_t)col) * 4;
+      if (buffer[i] != 0 || buffer[i + 1] != 0 || buffer[i + 2] != 0 || buffer[i + 3] != 0) {
+        bbox.has_pixel = TRUE;
+        bbox.min_y = tk_min(bbox.min_y, row);
+        bbox.max_y = tk_max(bbox.max_y, row);
+      }
+    }
+  }
+
+  vgcanvas_destroy(vg);
+  return bbox;
+}
+
 static font_t* test_font_init(test_font_t* font, const char* name, font_size_t size,
                               bool_t fallback) {
   memset(font, 0x00, sizeof(test_font_t));
@@ -176,6 +219,22 @@ TEST_F(VgcanvasTextSoftTest, measure_and_metrics) {
   }
 
   vgcanvas_destroy(vg);
+}
+
+TEST_F(VgcanvasTextSoftTest, fill_text_baseline_aligns_to_font_baseline) {
+  // ascent 为 12，top(20) 与 baseline(20 + 12) 的基线相同。
+  test_pixel_bbox_t top = test_vgcanvas_draw_text_get_bbox("top", 20);
+  test_pixel_bbox_t baseline = test_vgcanvas_draw_text_get_bbox("baseline", 32);
+  test_pixel_bbox_t bottom = test_vgcanvas_draw_text_get_bbox("bottom", 36);
+
+  ASSERT_TRUE(top.has_pixel);
+  ASSERT_TRUE(baseline.has_pixel);
+  ASSERT_TRUE(bottom.has_pixel);
+
+  EXPECT_EQ(top.min_y, baseline.min_y);
+  EXPECT_EQ(top.max_y, baseline.max_y);
+  EXPECT_EQ(bottom.min_y, baseline.min_y);
+  EXPECT_EQ(bottom.max_y, baseline.max_y);
 }
 
 TEST_F(VgcanvasTextSoftTest, fill_text_supports_formats_fallback_transform_and_clip) {
