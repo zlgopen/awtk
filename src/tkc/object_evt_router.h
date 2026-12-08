@@ -32,7 +32,7 @@ typedef ret_t (*object_evt_router_subscribe_callback_t)(tk_object_t* subscriber,
                                                         void* ctx);
 
 /**
- * @typedef object_evt_router_register_opt_t
+ * @struct object_evt_router_register_opt_t
  * 事件路由器注册选项。
  */
 typedef struct _object_evt_router_register_opt_t {
@@ -47,6 +47,11 @@ typedef struct _object_evt_router_register_opt_t {
    */
   void* evt_filter_ctx;
   /**
+   * @property {tk_destroy_t} evt_filter_ctx_destroy
+   * 事件过滤器上下文的销毁函数，注册记录被移除时调用。
+   */
+  tk_destroy_t evt_filter_ctx_destroy;
+  /**
    * @property {tk_object_life_t} publisher_lifecycle
    * 发布者生命周期。
    */
@@ -54,7 +59,7 @@ typedef struct _object_evt_router_register_opt_t {
 } object_evt_router_register_opt_t;
 
 /**
- * @typedef object_evt_router_subscribe_opt_t
+ * @struct object_evt_router_subscribe_opt_t
  * 事件路由器订阅选项。
  */
 typedef struct _object_evt_router_subscribe_opt_t {
@@ -68,6 +73,11 @@ typedef struct _object_evt_router_subscribe_opt_t {
    * 回调上下文。
    */
   void* callback_ctx;
+  /**
+   * @property {tk_destroy_t} callback_ctx_destroy
+   * 回调上下文的销毁函数，订阅记录被移除时调用。
+   */
+  tk_destroy_t callback_ctx_destroy;
   /**
    * @property {int16_t} priority
    * 优先级。（值越大，优先级越高）。
@@ -90,7 +100,7 @@ typedef struct _object_evt_router_t object_evt_router_t;
 /**
  * @method object_evt_router_create
  * 创建事件路由器对象。
- * @annotation ["constructor", "gc"]
+ * @annotation ["constructor", "gc", "scriptable"]
  *
  * @return {tk_object_t*} 返回object对象。
  */
@@ -98,6 +108,7 @@ tk_object_t* object_evt_router_create(void);
 
 /**
  * @method object_evt_router_publish
+ * @annotation ["scriptable"]
  * 发布。
  *
  * @param {tk_object_t*} obj object_evt_router对象。
@@ -125,6 +136,7 @@ ret_t object_evt_router_register(tk_object_t* obj, const char* topic, tk_object_
 
 /**
  * @method object_evt_router_unregister
+ * @annotation ["scriptable"]
  * 注销。
  *
  * @param {tk_object_t*} obj object_evt_router对象。
@@ -168,7 +180,7 @@ ret_t object_evt_router_unsubscribe(tk_object_t* obj, const char* topic,
 /**
  * @method object_evt_router_cast
  * 转换为object_evt_router对象。
- * @annotation ["cast"]
+ * @annotation ["cast", "scriptable"]
  *
  * @param {tk_object_t*} obj object_evt_router对象。
  *

@@ -36,6 +36,9 @@ typedef struct _object_evt_router_register_info_t {
 
 static ret_t object_evt_router_register_info_destroy(object_evt_router_register_info_t* info) {
   return_value_if_fail(info != NULL, RET_BAD_PARAMS);
+  if (info->opt.evt_filter_ctx_destroy != NULL) {
+    info->opt.evt_filter_ctx_destroy(info->opt.evt_filter_ctx);
+  }
   if (info->publisher != NULL) {
     tk_object_unref_by_lifecycle(info->publisher, info->opt.publisher_lifecycle);
   }
@@ -123,6 +126,9 @@ typedef struct _object_evt_router_subscribe_info_t {
 
 static ret_t object_evt_router_subscribe_info_destroy(object_evt_router_subscribe_info_t* info) {
   return_value_if_fail(info != NULL, RET_BAD_PARAMS);
+  if (info->opt.callback_ctx_destroy != NULL) {
+    info->opt.callback_ctx_destroy(info->opt.callback_ctx);
+  }
   if (info->opt.subscriber != NULL) {
     tk_object_unref_by_lifecycle(info->opt.subscriber, info->opt.subscriber_lifecycle);
   }
