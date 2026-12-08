@@ -2,6 +2,7 @@
 
 2026/12/08
   * improve object_evt_router(感谢兆坤提供补丁)
+  * 完善注释(感谢兆坤提供补丁)
 
 2026/12/07
   * fix mem_allocator_fixed_block_create(感谢兆坤提供补丁)

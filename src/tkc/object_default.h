@@ -171,7 +171,7 @@ value_t* object_default_find_prop(tk_object_t* obj, tk_compare_t cmp, const void
 /**
  * @method object_default_cast
  * 转换为object_default对象。
- * @annotation ["cast"]
+ * @annotation ["cast", "scriptable"]
  * @param {tk_object_t*} obj object_default对象。
  *
  * @return {object_default_t*} object_default对象。

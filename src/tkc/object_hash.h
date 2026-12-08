@@ -160,7 +160,7 @@ ret_t object_hash_set_keep_props_order(tk_object_t* obj, bool_t keep_props_order
 /**
  * @method object_hash_cast
  * 转换为object_hash对象。
- * @annotation ["cast"]
+ * @annotation ["cast", "scriptable"]
  * @param {tk_object_t*} obj object_hash对象。
  *
  * @return {object_hash_t*} object_hash对象。
