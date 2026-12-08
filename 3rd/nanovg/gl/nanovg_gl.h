@@ -1142,6 +1142,7 @@ static void glnvg__convexFill(GLNVGcontext* gl, GLNVGcall* call) {
 static void glnvg__stroke(GLNVGcontext* gl, GLNVGcall* call) {
   GLNVGpath* paths = &gl->paths[call->pathOffset];
   int npaths = call->pathCount, i;
+  glDisable(GL_CULL_FACE);
 
   if (gl->flags & NVG_STENCIL_STROKES) {
     glEnable(GL_STENCIL_TEST);
@@ -1183,6 +1184,7 @@ static void glnvg__stroke(GLNVGcontext* gl, GLNVGcall* call) {
     for (i = 0; i < npaths; i++)
       glDrawArrays(GL_TRIANGLE_STRIP, paths[i].strokeOffset, paths[i].strokeCount);
   }
+  glEnable(GL_CULL_FACE);
 }
 
 static void glnvg__triangles(GLNVGcontext* gl, GLNVGcall* call) {

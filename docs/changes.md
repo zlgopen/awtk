@@ -5,6 +5,7 @@
   * 完善注释(感谢兆坤提供补丁)
   * 完善 vgcanvas_text_test 测试用例(感谢泽武提供补丁)
   * vgcanvas 对齐模式支持 baseline 对齐(感谢泽武提供补丁)
+  * 修复 nanovg 在 HW 下部分 stroke 失效的问题(感谢泽武提供补丁)
 
 2026/12/07
   * fix mem_allocator_fixed_block_create(感谢兆坤提供补丁)
