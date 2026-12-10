@@ -189,6 +189,7 @@ static ret_t fdb_show_variables(const char* title, tk_object_t* obj) {
     const char* name = NULL;
     const char* type = NULL;
     const char* value = NULL;
+    bool is_base_class = FALSE;
     char path[MAX_PATH + 1] = {0};
     uint32_t n = tk_object_get_prop_uint32(obj, "body.variables.#size", 0);
 
@@ -201,7 +202,10 @@ static ret_t fdb_show_variables(const char* title, tk_object_t* obj) {
       tk_snprintf(path, sizeof(path) - 1, "body.variables.[%d].type", i);
       type = tk_object_get_prop_str(obj, path);
 
-      log_debug("[%2d] %s (%s): %s\n", i, name, type, value);
+      tk_snprintf(path, sizeof(path) - 1, "body.variables.[%d].isBaseClass", i);
+      is_base_class = tk_object_get_prop_bool(obj, path, FALSE);
+
+      log_debug("[%2d] %s (%s, is_base_class:%s): %s\n", i, name, type, is_base_class ? "true" : "false", value);
     }
   }
 

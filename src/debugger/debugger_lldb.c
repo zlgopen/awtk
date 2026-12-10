@@ -99,6 +99,8 @@
 // 获取全部层数
 #define LLDB_CALLSTCK_DEFAULT_LEVELS 0
 
+#define DEBUGGER_LLDB_BASE_CLASS_STR "isBaseClass"
+
 #define VARREF_LOCALS (int64_t)1
 #define VARREF_GLOBALS (int64_t)2
 #define VARREF_REGS (int64_t)3
@@ -1088,11 +1090,49 @@ static tk_object_t* debugger_lldb_create_get_variables_req(debugger_t* debugger,
   return req;
 }
 
+static int32_t object_find_base_class_variables_reference(tk_object_t* obj, uint32_t* ret_index) {
+  uint32_t i = 0;
+  char path[MAX_PATH + 1] = {0};
+  char full_path[MAX_PATH + 1] = {0};
+  int32_t variables_reference = -1;
+  uint32_t n = tk_object_get_prop_uint32(obj, "body.variables.#size", 0);
+
+  for (i = 0; i < n; i++) {
+    const char* name = NULL;
+    const char* type = NULL;
+    const char* value = NULL;
+    tk_snprintf(path, sizeof(path) - 1, "body.variables.[%d]", i);
+    tk_snprintf(full_path, sizeof(full_path) - 1, "%s.name", path);
+    name = tk_object_get_prop_str(obj, full_path);
+
+    tk_snprintf(full_path, sizeof(full_path) - 1, "%s.type", path);
+    type = tk_object_get_prop_str(obj, full_path);
+    
+    tk_snprintf(full_path, sizeof(full_path) - 1, "%s.value", path);
+    value = tk_object_get_prop_str(obj, full_path);
+    if (tk_str_eq(name, type)) {
+      uint32_t len = tk_strlen(name);
+      if (tk_strncmp(name, value, len) == 0) {
+        if (value[len] == ' ' && value[len + 1] == '@') {
+          tk_snprintf(full_path, sizeof(full_path) - 1, "%s."LLDB_KEY_VARIABLES_REFERENCE, path);
+          variables_reference = tk_object_get_prop_int32(obj, full_path, -1);
+          *ret_index = i;
+          break;
+        }
+      }
+    }
+  }
+
+  return variables_reference;
+}
+
 static tk_object_t* debugger_lldb_get_variables_impl(debugger_t* debugger, uint32_t type,
                                                      uint32_t start, uint32_t count) {
   tk_object_t* req = NULL;
   tk_object_t* resp = NULL;
   tk_object_t* this_obj = NULL;
+  uint32_t index = 0;
+  int32_t base_class_variables_reference = 0;
   return_value_if_fail(debugger != NULL, NULL);
 get_value:
   req = debugger_lldb_create_get_variables_req(debugger, type, start, count);
@@ -1115,6 +1155,24 @@ get_value:
     } else {
       tk_object_unref(this_obj);
     }
+  }
+  
+  base_class_variables_reference = object_find_base_class_variables_reference(resp, &index);
+  if (base_class_variables_reference > 0) {
+    const char* name = NULL;
+    char path[MAX_PATH + 1] = {0};
+    char full_path[MAX_PATH + 1] = {0};
+    tk_snprintf(path, sizeof(path) - 1, "body.variables.[%d]", index);
+    tk_snprintf(full_path, sizeof(full_path) - 1, "%s.name", path);
+    name = tk_object_get_prop_str(resp, full_path);
+
+    // 把父类的属性的 evaluateName 改为父类的类型（类似于 vs 的显示逻辑）
+    tk_snprintf(full_path, sizeof(full_path) - 1, "%s.evaluateName", path);
+    tk_object_set_prop_str(resp, full_path, name);
+
+    // 给父类属性增加一个标记，表示该属性为父类属性，用于跳转和查询的
+    tk_snprintf(full_path, sizeof(full_path) - 1, "%s."DEBUGGER_LLDB_BASE_CLASS_STR, path);
+    tk_object_set_prop_bool(resp, full_path, TRUE);
   }
 
   return resp;
@@ -1347,9 +1405,11 @@ static tk_object_t* object_find_variable_value(tk_object_t* obj, const char* nam
   return NULL;
 }
 
-static int32_t object_find_variables_reference(tk_object_t* obj, const char* name) {
+static int32_t object_find_variables_reference(debugger_t* debugger, tk_object_t* obj, const char* name) {
   uint32_t i = 0;
+  uint32_t index = 0;
   char path[MAX_PATH + 1] = {0};
+  int32_t base_class_variables_reference = 0;
   uint32_t n = tk_object_get_prop_uint32(obj, "body.variables.#size", 0);
 
   for (i = 0; i < n; i++) {
@@ -1357,6 +1417,27 @@ static int32_t object_find_variables_reference(tk_object_t* obj, const char* nam
     if (tk_str_eq(name, tk_object_get_prop_str(obj, path))) {
       tk_snprintf(path, sizeof(path) - 1, "body.variables.[%d].variablesReference", i);
       return tk_object_get_prop_int32(obj, path, 0);
+    }
+  }
+
+  // 查找父类的属性
+  base_class_variables_reference = object_find_base_class_variables_reference(obj, &index);
+  if (base_class_variables_reference > 0) {
+    int32_t ret = -1;
+    tk_object_t* req = NULL;
+    tk_object_t* resp = NULL;
+    req = debugger_lldb_create_get_variables_req(debugger, base_class_variables_reference, 0, 0);
+    if (req != NULL) {
+      if (debugger_lldb_write_req(debugger, req) == RET_OK) {
+        resp = debugger_lldb_dispatch_until_get_resp(debugger, LLDB_CMD_VARIABLES, LLDB_REQUEST_TIMEOUT);
+      }
+      if (resp != NULL) {
+        ret = object_find_variables_reference(debugger, resp, name);
+        TK_OBJECT_UNREF(resp);
+      }
+
+      TK_OBJECT_UNREF(req);
+      return ret;
     }
   }
 
@@ -1397,9 +1478,9 @@ static tk_object_t* debugger_lldb_get_var_impl(debugger_t* debugger, const char*
       } else {
         if (is_array) {
           tk_snprintf(name, sizeof(name) - 1, "[%s]", iter);
-          variables_reference = object_find_variables_reference(obj, name);
+          variables_reference = object_find_variables_reference(debugger, obj, name);
         } else {
-          variables_reference = object_find_variables_reference(obj, iter);
+          variables_reference = object_find_variables_reference(debugger, obj, iter);
         }
         if (variables_reference > 0) {
           TK_OBJECT_UNREF(obj);
