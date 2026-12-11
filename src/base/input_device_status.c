@@ -429,6 +429,7 @@ static ret_t input_device_status_dispatch_input_event(input_device_status_t* ids
           event_t* d_evt;
           pointer_event_t double_click;
           d_evt = pointer_event_init(&double_click, EVT_DOUBLE_CLICK, widget, evt->x, evt->y);
+          input_device_status_init_pointer_event(ids, &double_click);
           widget_dispatch_event_to_target_recursive(widget, d_evt);
           log_debug("double clicked\n");
         }
