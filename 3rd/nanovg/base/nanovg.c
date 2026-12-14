@@ -129,6 +129,7 @@ struct NVGpathCache {
 	int nverts;
 	int cverts;
 	float bounds[4];
+	int flattenMode;
 #ifdef WITH_NANOVG_GPU
 	NVGfillEdge* fillEdges;
 	int cfillEdges;
@@ -242,6 +243,7 @@ static NVGpathCache* nvg__allocPathCache(void)
 	c->nverts = 0;
 	c->cverts = NVG_INIT_VERTS_SIZE;
 
+	c->flattenMode = -1;
 	return c;
 error:
 	nvg__deletePathCache(c);
@@ -1400,6 +1402,7 @@ static void nvg__clearPathCache(NVGcontext* ctx)
 {
 	ctx->cache->npoints = 0;
 	ctx->cache->npaths = 0;
+	ctx->cache->flattenMode = -1;
 }
 
 static NVGpath* nvg__lastPath(NVGcontext* ctx)
@@ -1605,8 +1608,12 @@ static void nvg__flattenPaths(NVGcontext* ctx, enum NVGFillMode fillMode)
 	float* p;
 	float area;
 
-	if (cache->npaths > 0)
-		return;
+	if (cache->npaths > 0) {
+		if (cache->flattenMode == fillMode) {
+			return;
+		}
+		nvg__clearPathCache(ctx);
+	}
 
 	// Flatten
 	i = 0;
@@ -1694,6 +1701,7 @@ static void nvg__flattenPaths(NVGcontext* ctx, enum NVGFillMode fillMode)
 			p0 = p1++;
 		}
 	}
+	cache->flattenMode = (int)fillMode;
 }
 
 static int nvg__curveDivs(float r, float arc, float tol)
