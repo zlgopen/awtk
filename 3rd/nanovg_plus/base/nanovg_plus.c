@@ -2395,6 +2395,16 @@ static nvgp_error_t nvgp_expand_fill(nvgp_context_t* ctx, float w, nvgp_line_joi
     dst = verts;
     path->fill = dst;
 
+    // Zero area path shouldn't have fill
+    if (path->count < 3) {
+      path->fill = NULL;
+      path->nfill = 0;
+
+      path->stroke = NULL;
+      path->nstroke = 0;
+      continue;
+    }
+
     if (fringe) {
       // Looping
       p0 = nvgp_darray_get_ptr(&cache->points, path->first + path->count - 1, nvgp_point_t);

@@ -2354,6 +2354,16 @@ static int nvg__expandFill(NVGcontext* ctx, float w, int lineJoin, float miterLi
 		dst = verts;
 		path->fill = dst;
 
+		// Zero area path shouldn't have fill
+		if (path->count < 3) {
+			path->fill = NULL;
+			path->nfill = 0;
+
+			path->stroke = NULL;
+			path->nstroke = 0;
+			continue;
+		}
+
 		if (fringe) {
 			// Looping
 			p0 = &pts[path->count-1];

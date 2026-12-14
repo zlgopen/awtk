@@ -4,6 +4,7 @@
   * 完善注释(感谢兆坤提供补丁)
   * keydown 和 keyup 事件修改为在 window_manager 中忽略 should_abort 属性保持发放(感谢泽武提供补丁)
   * 修复 nanovg 在复用 paths 时没有判断 paths 解析时使用的 fill_mode 的问题(感谢泽武提供补丁)
+  * 修复 nanovg 和 nanovg_plus 在 SW 模式下，零面积路径仍然会绘制 fill 的问题(感谢泽武提供补丁)
 
 2026/12/11
   * 修复分发双击事件时缺失shift等修饰键状态值的问题(感谢培煌提供补丁)
