@@ -504,6 +504,9 @@ static ret_t input_device_status_dispatch_input_event(input_device_status_t* ids
           } else {
             widget_on_keydown(widget, evt);
           }
+        } else if (widget_is_window_manager(widget)) {
+          // 窗口管理器作为全局控件需要感知按键事件，但不向普通窗口继续分发。
+          widget_dispatch(widget, e);
         }
       }
       break;
@@ -532,6 +535,9 @@ static ret_t input_device_status_dispatch_input_event(input_device_status_t* ids
           } else {
             widget_on_keyup(widget, evt);
           }
+        } else if (widget_is_window_manager(widget)) {
+          // 窗口管理器作为全局控件需要感知按键事件，但不向普通窗口继续分发。
+          widget_dispatch(widget, e);
         }
 
         input_device_status_update_key_press_info(ids, orig_key, FALSE);
