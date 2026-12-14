@@ -324,7 +324,7 @@ typedef struct _done_event_t {
   event_t e;
   /**
    * @property {ret_t} result
-   * @annotation ["readable", "scriptable"]
+   * @annotation ["readable", "writable", "scriptable"]
    * 执行结果。
    */
   ret_t result;
