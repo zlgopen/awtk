@@ -176,16 +176,16 @@ elif OS_NAME == 'Windows':
     elif TOOLS_NAME == 'mingw':
         OS_LIBS = ['kernel32', 'gdi32', 'user32', 'winmm', 'imm32', 'version', 'shell32', 'Setupapi',
                    'ole32', 'Oleaut32', 'Advapi32', 'oleaut32', 'uuid', 'stdc++', "ws2_32", "iphlpapi"]
-        OS_FLAGS = '-DWIN32 -DMINGW -DWINDOWS -D_CONSOLE  -Wall'
+        OS_FLAGS = '-DWIN32 -DMINGW -DWINDOWS -D_CONSOLE  -Wall '
         OS_LINKFLAGS = ' -Wl,-rpath=./bin -Wl,-rpath=./ '
         OS_SUBSYSTEM_CONSOLE = ' -mconsole  '
         OS_SUBSYSTEM_WINDOWS = ' -mwindows  '
         COMMON_CFLAGS = COMMON_CFLAGS+' -std=gnu99 '
         OS_FLAGS = OS_FLAGS+' -U__FLT_EVAL_METHOD__ -D__FLT_EVAL_METHOD__=0 -DDECLSPEC=  '
 
-    OS_FLAGS = OS_FLAGS + '-D__STDC_LIMIT_MACROS -D__STDC_FORMAT_MACROS -D__STDC_CONSTANT_MACROS -D_HAS_EXCEPTIONS=0 -D_HAS_ITERATOR_DEBUGGING=0 -D_ITERATOR_DEBUG_LEVEL=0 -D_SCL_SECURE=0'
+    OS_FLAGS = OS_FLAGS + ' -D__STDC_LIMIT_MACROS -D__STDC_FORMAT_MACROS -D__STDC_CONSTANT_MACROS -D_HAS_EXCEPTIONS=0 -D_HAS_ITERATOR_DEBUGGING=0 -D_ITERATOR_DEBUG_LEVEL=0 -D_SCL_SECURE=0 '
     OS_FLAGS = OS_FLAGS + \
-        '-D_SECURE_SCL=0 -D_SCL_SECURE_NO_WARNINGS -D_CRT_SECURE_NO_WARNINGS -D_CRT_SECURE_NO_DEPRECATE '
+        ' -D_SECURE_SCL=0 -D_SCL_SECURE_NO_WARNINGS -D_CRT_SECURE_NO_WARNINGS -D_CRT_SECURE_NO_DEPRECATE '
     OS_PROJECTS = ['3rd/SDL/SConscript']
 
 
