@@ -115,11 +115,12 @@ static ret_t lcd_vgcanvas_set_global_alpha(lcd_t* lcd, uint8_t alpha) {
 static ret_t lcd_vgcanvas_draw_vline_with_color(lcd_t* lcd, xy_t x, xy_t y, wh_t h,
                                                 color_t stroke_color) {
   vgcanvas_t* canvas = LCD(lcd)->canvas;
+  float_t offset = 0.5f / lcd->ratio;
 
   vgcanvas_save(canvas);
   vgcanvas_begin_path(canvas);
   vgcanvas_set_antialias(canvas, FALSE);
-  vgcanvas_translate(canvas, 0.5f, 0.0f);
+  vgcanvas_translate(canvas, offset, 0.0f);
   vgcanvas_move_to(canvas, x, y);
   vgcanvas_line_to(canvas, x, y + h);
   vgcanvas_set_line_width(canvas, 1);
@@ -139,11 +140,12 @@ static ret_t lcd_vgcanvas_draw_vline(lcd_t* lcd, xy_t x, xy_t y, wh_t h) {
 static ret_t lcd_vgcanvas_draw_hline_with_color(lcd_t* lcd, xy_t x, xy_t y, wh_t w,
                                                 color_t stroke_color) {
   vgcanvas_t* canvas = LCD(lcd)->canvas;
+  float_t offset = 0.5f / lcd->ratio;
 
   vgcanvas_save(canvas);
   vgcanvas_begin_path(canvas);
   vgcanvas_set_antialias(canvas, FALSE);
-  vgcanvas_translate(canvas, 0.0f, 0.5f);
+  vgcanvas_translate(canvas, 0.0f, offset);
   vgcanvas_move_to(canvas, x, y);
   vgcanvas_line_to(canvas, x + w, y);
   vgcanvas_set_line_width(canvas, 1);
