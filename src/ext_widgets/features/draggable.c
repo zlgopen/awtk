@@ -313,6 +313,8 @@ static ret_t draggable_on_parent_pointer_move(void* ctx, event_t* e) {
     if (draggable->drag_native_window) {
       native_window_t* nw = widget_get_native_window(widget);
       native_window_move(nw, x, y, TRUE);
+      draggable->saved_position.x = x;
+      draggable->saved_position.y = y;
     } else {
       draggable_move_target(widget, x, y);
     }
