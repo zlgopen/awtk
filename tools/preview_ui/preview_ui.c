@@ -35,7 +35,7 @@
 #define MAX_ARGV 14
 
 #ifndef tk_isalpha
-#define tk_isalpha(c) ((c >= 'a' && c <= 'z') || (c >= 'A' || c <= 'Z'))
+#define tk_isalpha(c) (((c) >= 'a' && (c) <= 'z') || ((c) >= 'A' && (c) <= 'Z'))
 #endif
 
 #ifndef APP_RES_ROOT_DEFAULT_VALUE

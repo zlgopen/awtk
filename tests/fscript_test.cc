@@ -2102,7 +2102,7 @@ TEST(FScript, while_return) {
   TK_OBJECT_UNREF(obj);
 }
 
-#define FUNC_CALL_NAME(func) ((char*)func + sizeof(fscript_func_call_t))
+#define FUNC_CALL_NAME(func) ((char*)(func) + sizeof(fscript_func_call_t))
 
 TEST(FScript, create_ex1) {
   tk_object_t* obj = object_default_create();

@@ -25,13 +25,13 @@
 #include "tkc/darray.h"
 #include "xml/xml_parser.h"
 #ifndef tk_isspace
-#define tk_isspace(c) (c == ' ' || c == '\t' || c == '\r' || c == '\n')
+#define tk_isspace(c) ((c) == ' ' || (c) == '\t' || (c) == '\r' || (c) == '\n')
 #endif
 #ifndef tk_isalpha
-#define tk_isalpha(c) ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z'))
+#define tk_isalpha(c) (((c) >= 'a' && (c) <= 'z') || ((c) >= 'A' && (c) <= 'Z'))
 #endif
 #ifndef tk_isdigit
-#define tk_isdigit(c) (c >= '0' && c <= '9')
+#define tk_isdigit(c) ((c) >= '0' && (c) <= '9')
 #endif
 
 #define XML_PARSER_REPORT_ERROR_NEVER 0

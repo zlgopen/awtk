@@ -40,8 +40,8 @@ static ret_t slide_indicator_reset_indicated_widget(widget_t* widget);
 static ret_t slide_indicator_set_indicated_widget(widget_t* widget, widget_t* target);
 static ret_t slide_indicator_set_value_impl(widget_t* widget, uint32_t value, bool_t is_on_event);
 
-#define _RADIAN(cx, cy, x, y) atan2(-y + (cy), x - (cx))
-#define _DISTANCE(x1, y1, x2, y2) sqrt((x1 - (x2)) * (x1 - (x2)) + (y1 - (y2)) * (y1 - (y2)))
+#define _RADIAN(cx, cy, x, y) atan2(-(y) + (cy), (x) - (cx))
+#define _DISTANCE(x1, y1, x2, y2) sqrt(((x1) - (x2)) * ((x1) - (x2)) + ((y1) - (y2)) * ((y1) - (y2)))
 
 static const key_type_value_t indicator_default_paint_value[] = {
     {"auto", 0, INDICATOR_DEFAULT_PAINT_AUTO},

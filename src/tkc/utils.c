@@ -286,8 +286,8 @@ int32_t tk_strtoi(const char* str, const char** end, int base) {
   return (int32_t)ret;
 }
 
-#define IS_HEX_NUM(s) (s[0] == '0' && (s[1] == 'x' || s[1] == 'X'))
-#define IS_BIN_NUM(s) (s[0] == '0' && (s[1] == 'b' || s[1] == 'B'))
+#define IS_HEX_NUM(s) ((s)[0] == '0' && ((s)[1] == 'x' || (s)[1] == 'X'))
+#define IS_BIN_NUM(s) ((s)[0] == '0' && ((s)[1] == 'b' || (s)[1] == 'B'))
 
 int32_t tk_atoi(const char* str) {
   return_value_if_fail(str != NULL, 0);

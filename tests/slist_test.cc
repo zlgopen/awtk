@@ -6,7 +6,7 @@
 
 #include <string>
 
-#define TO_POINTER(n) (((char*)NULL) + n)
+#define TO_POINTER(n) (((char*)NULL) + (n))
 #define TO_INT(p) (((char*)(p)) - ((char*)NULL))
 
 using std::string;

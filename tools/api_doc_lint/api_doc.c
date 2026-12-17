@@ -859,7 +859,7 @@ static const char* handle_one_line(const char* line, check_ctx_t* ctx, doc_type_
     return s;
   }
 
-#define SAME(s1, s2) 0 == strncmp(s1, s2, strlen(s2))
+#define SAME(s1, s2) (0 == strncmp((s1), (s2), strlen((s2))))
 
   if (SAME(s, key_method)) {
     *kind = DOC_METHOD;

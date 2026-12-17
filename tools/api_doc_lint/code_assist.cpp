@@ -31,7 +31,7 @@
 #include <algorithm>
 using namespace std;
 
-#define CLONE_STR(dest, src) dest = tk_str_copy((char*)dest, src);
+#define CLONE_STR(dest, src) (dest) = tk_str_copy((char*)(dest), (src))
 
 struct compile_unit {
   vector<ca_symbol_t> symbols;

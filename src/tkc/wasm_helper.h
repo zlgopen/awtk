@@ -40,7 +40,7 @@ int awplc_log(const char* format, ...);
 #define log_impl awplc_log
 #define assert(__pp) wasm_assert(__pp, #__pp)
 
-#define ret_t_init(r) *r = RET_OK;
+#define ret_t_init(r) *(r) = RET_OK
 
 double sin(double x);
 double cos(double x);

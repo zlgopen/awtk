@@ -51,7 +51,7 @@ named_value_t* named_value_create(void) {
   return named_value_init(nv, NULL, NULL);
 }
 
-#define TK_EXTRA_DATA(obj) (((char*)(obj)) + sizeof(*obj))
+#define TK_EXTRA_DATA(obj) (((char*)(obj)) + sizeof(*(obj)))
 
 named_value_t* named_value_create_ex(const char* name, const value_t* value) {
   char* p = NULL;

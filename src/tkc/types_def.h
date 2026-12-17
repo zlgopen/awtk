@@ -704,8 +704,8 @@ typedef struct _event_source_manager_t event_source_manager_t;
 #define STR_SCHEMA_HTTPS "https://"
 #define STR_SCHEMA_MEM "mem://"
 
-#define TK_STR_IS_EMPTY(s) (s == NULL || *s == '\0')
-#define TK_STR_IS_NOT_EMPTY(s) ((s != NULL) && *s)
+#define TK_STR_IS_EMPTY(s) ((s) == NULL || *(s) == '\0')
+#define TK_STR_IS_NOT_EMPTY(s) (((s) != NULL) && *(s))
 
 #ifdef WIN32
 #define popen _popen

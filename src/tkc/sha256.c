@@ -31,8 +31,8 @@
 extern "C" {
 #endif
 
-#define RL(x, n) (((x) << n) | ((x) >> (32 - n)))
-#define RR(x, n) (((x) >> n) | ((x) << (32 - n)))
+#define RL(x, n) (((x) << (n)) | ((x) >> (32 - (n))))
+#define RR(x, n) (((x) >> (n)) | ((x) << (32 - (n))))
 
 #define S0(x) (RR((x), 2) ^ RR((x), 13) ^ RR((x), 22))
 #define S1(x) (RR((x), 6) ^ RR((x), 11) ^ RR((x), 25))
@@ -83,8 +83,8 @@ void* __cdecl _memcp(void* d, const void* s, uint32_t sz) {
 
 /* -------------------------------------------------------------------------- */
 static void _rtrf(uint32_t* b, uint32_t* p, uint32_t i, uint32_t j) {
-#define B(x, y) b[(x - y) & 7]
-#define P(x, y) p[(x + y) & 15]
+#define B(x, y) b[((x) - (y)) & 7]
+#define P(x, y) p[((x) + (y)) & 15]
 
   B(7, i) += (j ? (p[i & 15] += G1(P(i, 14)) + P(i, 9) + G0(P(i, 1))) : p[i & 15]) + K[i + j] +
              S1(B(4, i)) + (B(6, i) ^ (B(4, i) & (B(5, i) ^ B(6, i))));

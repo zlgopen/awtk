@@ -1170,9 +1170,11 @@ static ret_t fscript_parser_skip_seperators_and_comments(fscript_parser_t* parse
 }
 
 #define TOKEN_INIT(t, ttype, str) \
-  t->type = ttype;                \
-  t->token = str->str;            \
-  t->size = str->size;
+  do {                            \
+    (t)->type = (ttype);          \
+    (t)->token = (str)->str;      \
+    (t)->size = (str)->size;      \
+  } while (0)
 
 static ret_t fscript_parser_parse_str(fscript_parser_t* parser, char quota) {
   char c = '\0';
