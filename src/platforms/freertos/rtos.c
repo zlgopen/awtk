@@ -52,9 +52,14 @@ void rtos_tick(void) {
 }
 
 void rtos_delay(uint32_t ms) {
-  uint32_t ticks = ms * portTICK_PERIOD_MS;
+  uint64_t ticks = ((uint64_t)ms * configTICK_RATE_HZ) / 1000U;
 
-  vTaskDelay(ticks);
+  // TickType_t 可能不是 32 位，统一按其最大值收敛，避免转换结果越界。
+  if (ticks > (uint64_t)portMAX_DELAY) {
+    ticks = (uint64_t)portMAX_DELAY;
+  }
+
+  vTaskDelay((TickType_t)ticks);
 }
 
 bool_t rtos_is_running(void) {

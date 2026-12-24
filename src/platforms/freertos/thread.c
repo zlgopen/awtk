@@ -22,7 +22,7 @@
 #include "tkc/mem.h"
 #include "tkc/utils.h"
 #include "tkc/thread.h"
-#include "tkc/mutex.h"
+#include "tkc/semaphore.h"
 
 #include "freertos_headers.h"
 
@@ -31,12 +31,12 @@ struct _tk_thread_t {
   tk_thread_entry_t entry;
 
   TaskHandle_t task;
-  bool_t running;
+  volatile bool_t running;
 
   const char* name;
   uint32_t stack_size;
   UBaseType_t priority;
-  tk_mutex_t* mutex;
+  tk_semaphore_t* semaphore;
 };
 
 ret_t tk_thread_set_name(tk_thread_t* thread, const char* name) {
@@ -56,7 +56,37 @@ ret_t tk_thread_set_stack_size(tk_thread_t* thread, uint32_t stack_size) {
 }
 
 int32_t tk_thread_get_priority_from_platform(tk_thread_priority_t priority) {
-  return tskIDLE_PRIORITY + priority;
+  int32_t level = 3;
+
+  // AWTK 有 7 个优先级语义，映射到 0..6 后按 FreeRTOS 优先级范围等比例缩放。
+  switch (priority) {
+    case TK_THREAD_PRIORITY_IDLE:
+      level = 0;
+      break;
+    case TK_THREAD_PRIORITY_LOWEST:
+      level = 1;
+      break;
+    case TK_THREAD_PRIORITY_BELOW_NORMAL:
+      level = 2;
+      break;
+    case TK_THREAD_PRIORITY_NORMAL:
+      level = 3;
+      break;
+    case TK_THREAD_PRIORITY_ABOVE_NORMAL:
+      level = 4;
+      break;
+    case TK_THREAD_PRIORITY_HIGHEST:
+      level = 5;
+      break;
+    case TK_THREAD_PRIORITY_TIME_CRITICAL:
+      level = 6;
+      break;
+    default:
+      level = 3;
+      break;
+  }
+
+  return tskIDLE_PRIORITY + (level * ((int32_t)configMAX_PRIORITIES - 1)) / 6;
 }
 
 ret_t tk_thread_set_priority(tk_thread_t* thread, tk_thread_priority_t priority) {
@@ -79,11 +109,10 @@ void* tk_thread_get_args(tk_thread_t* thread) {
 static void tk_thread_entry(void* arg) {
   tk_thread_t* thread = (tk_thread_t*)arg;
 
-  tk_mutex_lock(thread->mutex);
   thread->running = TRUE;
   thread->entry(thread->args);
   thread->running = FALSE;
-  tk_mutex_unlock(thread->mutex);
+  tk_semaphore_post(thread->semaphore);
 
   vTaskDelete(NULL);
 }
@@ -97,7 +126,8 @@ tk_thread_t* tk_thread_create(tk_thread_entry_t entry, void* args) {
 
   thread->args = args;
   thread->entry = entry;
-  thread->mutex = tk_mutex_create();
+  thread->stack_size = 1024 * 4;
+  thread->semaphore = tk_semaphore_create(0, NULL);
 
   return thread;
 }
@@ -118,8 +148,7 @@ ret_t tk_thread_start(tk_thread_t* thread) {
 ret_t tk_thread_join(tk_thread_t* thread) {
   return_value_if_fail(thread != NULL, RET_BAD_PARAMS);
 
-  return_value_if_fail(tk_mutex_lock(thread->mutex) == RET_OK, RET_FAIL);
-  tk_mutex_unlock(thread->mutex);
+  return_value_if_fail(tk_semaphore_wait(thread->semaphore, UINT32_MAX) == RET_OK, RET_FAIL);
 
   return RET_OK;
 }
@@ -127,8 +156,8 @@ ret_t tk_thread_join(tk_thread_t* thread) {
 ret_t tk_thread_destroy(tk_thread_t* thread) {
   return_value_if_fail(thread != NULL && &(thread->task), RET_BAD_PARAMS);
 
-  if (thread->mutex != NULL) {
-    tk_mutex_destroy(thread->mutex);
+  if (thread->semaphore != NULL) {
+    tk_semaphore_destroy(thread->semaphore);
   }
 
   memset(thread, 0x00, sizeof(tk_thread_t));
