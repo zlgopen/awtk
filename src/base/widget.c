@@ -4407,11 +4407,17 @@ float_t widget_measure_text(widget_t* widget, const wchar_t* text) {
   float_t w = 0.0f;
   glyphs_t glyphs;
   ret_t ret = RET_OK;
+  uint32_t len = 0;
   canvas_t* c = widget_get_canvas(widget);
-  return_value_if_fail(widget != NULL && text != NULL && c != NULL, 0);
+  return_value_if_fail(widget != NULL && c != NULL, 0.0f);
+
+  len = text != NULL ? wcslen(text) : 0;
+  if (len == 0) {
+    return 0.0f;
+  }
 
   widget_prepare_text_style(widget, c);
-  ret = widget_init_glyphs(widget, c, &glyphs, text, wcslen(text));
+  ret = widget_init_glyphs(widget, c, &glyphs, text, len);
   return_value_if_fail(ret == RET_OK, 0.0f);
   w = glyphs_measure(&glyphs, 0, glyphs.length);
   glyphs_deinit(&glyphs);
