@@ -123,12 +123,12 @@ static ret_t line_parser_next(line_parser_t* parser) {
 }
 
 static ret_t line_parser_next_impl(line_parser_t* parser) {
-  int32_t w = 0;
+  float_t w = 0;
   const wchar_t* str = NULL;
-  int32_t char_w = 0;
+  float_t char_w = 0;
   uint32_t index = 0;
   uint32_t real_index = 0;
-  int32_t last_break_w = 0;
+  float_t last_break_w = 0;
   int32_t last_breakable = 0;
   const glyph_t* g = NULL;
   return_value_if_fail(parser->glyphs != NULL, RET_BAD_PARAMS);

@@ -87,11 +87,12 @@ static rect_t progress_circle_calc_text_dirty_rect(widget_t* widget) {
 
     float_t last_text_width =
         (text->str) ? (canvas_measure_text(c, text->str, text->size) + 10) : 10;
+    float_t current_text_width = 0;
     progress_circle_update_text(widget);
     widget_init_glyphs(widget, c, &glyphs, text->str, text->size);
 
-    r.w = glyphs_measure(&glyphs, 0, glyphs_get_length(&glyphs)) + 10;
-    r.w = tk_max(last_text_width, r.w);
+    current_text_width = glyphs_measure(&glyphs, 0, glyphs_get_length(&glyphs)) + 10;
+    r.w = (int32_t)tk_max(last_text_width, current_text_width);
     r.h = c->font_size + 4;
 
     r.x = (widget->w - r.w) / 2;

@@ -126,7 +126,7 @@ ret_t rich_text_render_node_tune_row(rich_text_render_node_t* row_first_node, in
 static rich_text_render_node_t* rich_text_render_node_push(
     rich_text_node_t* node, rich_text_render_node_t* render_node,
     rich_text_render_node_t** row_first_node, rich_text_render_node_t** out_node, glyphs_t* glyphs,
-    uint32_t str_start, uint32_t str_len, int32_t x, int32_t y, int32_t tw, int32_t height) {
+    uint32_t str_start, uint32_t str_len, int32_t x, int32_t y, float_t tw, int32_t height) {
   int32_t glyph_num = 0;
   int32_t* arr = NULL;
   rich_text_render_node_t* new_node = NULL;
@@ -139,7 +139,7 @@ static rich_text_render_node_t* rich_text_render_node_push(
   new_node->glyphs = glyphs;
   new_node->index = str_start;
   new_node->size = glyph_num > 0 ? (uint16_t)glyph_num : 0;
-  new_node->rect = rect_init(x, y, tw, height);
+  new_node->rect = rect_init(x, y, (int32_t)tw, height);
   new_node->glyphs_array = arr;
 
   render_node = rich_text_render_node_append(render_node, new_node);
@@ -372,7 +372,7 @@ rich_text_render_node_t* rich_text_render_node_layout(widget_t* widget, rich_tex
           render_node = rich_text_render_node_push(iter, render_node, &row_first_node, &new_node,
                                                    glyphs, start, i - start, x, y, tw, height);
           return_value_if_fail(new_node != NULL, render_node);
-          x += tw + 1;
+          x += (int32_t)tw + 1;
           tw = 0;
         }
 

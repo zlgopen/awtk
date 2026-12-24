@@ -153,7 +153,7 @@ static wh_t label_get_text_line_max_w(widget_t* widget, canvas_t* c, glyphs_t* g
     if (len > 0) {
       float_t line_w = glyphs_measure(glyphs, tmp[0], (uint32_t)len);
       if (line_w > line_max_w) {
-        line_max_w = (wh_t)line_w;
+        line_max_w = (int32_t)line_w;
       }
     }
   }

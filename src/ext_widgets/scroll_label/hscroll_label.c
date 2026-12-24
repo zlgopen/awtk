@@ -62,7 +62,7 @@ static ret_t hscroll_label_do_paint_self(widget_t* widget, canvas_t* c, uint32_t
   ret = widget_init_glyphs(widget, c, &glyphs, text->str, text->size);
   return_value_if_fail(ret == RET_OK, RET_FAIL);
 
-  hscroll_label->text_w = glyphs_measure(&glyphs, 0, glyphs_get_length(&glyphs));
+  hscroll_label->text_w = (int32_t)glyphs_measure(&glyphs, 0, glyphs_get_length(&glyphs));
   if (hscroll_label->text_w != hscroll_label->old_text_w) {
     if (tk_str_eq(widget->state, WIDGET_STATE_FOCUSED)) {
       hscroll_label_start(widget);

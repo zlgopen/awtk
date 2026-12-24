@@ -73,7 +73,7 @@ typedef struct _line_info_t {
   uint16_t x;
   uint32_t offset;
   uint16_t length;
-  uint16_t text_w;
+  float_t text_w;
   int32_t glyph_count;
   int32_t* glyph_arr;
 } line_info_t;
@@ -505,15 +505,15 @@ static inline bool_t text_edit_is_briefly_show_char(text_edit_t* text_edit, uint
   return impl->briefly_show_char && index == (impl->state.cursor - 1);
 }
 
-static uint32_t text_edit_measure_text_on_canvas(text_edit_t* text_edit, glyphs_t* glyphs,
-                                                 glyphs_t* mask_glyphs, uint32_t start,
-                                                 uint32_t size, canvas_t* c) {
+static float_t text_edit_measure_text_on_canvas(text_edit_t* text_edit, glyphs_t* glyphs,
+                                                glyphs_t* mask_glyphs, uint32_t start,
+                                                uint32_t size, canvas_t* c) {
   uint32_t i = 0;
-  uint32_t w = 0;
+  float_t w = 0;
   DECL_IMPL(text_edit);
-  uint32_t mask_w = mask_glyphs != NULL ? glyphs_measure(mask_glyphs, 0, 1) : 0;
+  float_t mask_w = mask_glyphs != NULL ? glyphs_measure(mask_glyphs, 0, 1) : 0;
   for (i = 0; i < size; i++) {
-    int32_t chr_w = 0;
+    float_t chr_w = 0;
     bool_t preedit = text_edit_is_preedit_char(text_edit, i);
     bool_t briefly_show = text_edit_is_briefly_show_char(text_edit, i);
     if (mask_w > 0 && (!preedit && !briefly_show) && impl->mask) {
@@ -538,8 +538,8 @@ static uint32_t text_edit_measure_text_on_canvas(text_edit_t* text_edit, glyphs_
   return w;
 }
 
-static void text_edit_adjust_hscroll(text_layout_info_t* layout_info, uint32_t text_w,
-                                     uint32_t caret_x, uint32_t font_size) {
+static void text_edit_adjust_hscroll(text_layout_info_t* layout_info, float_t text_w,
+                                     float_t caret_x, uint32_t font_size) {
   if (layout_info->ox + font_size > caret_x) {
     if (layout_info->ox < font_size) {
       layout_info->ox = 0;
@@ -548,16 +548,16 @@ static void text_edit_adjust_hscroll(text_layout_info_t* layout_info, uint32_t t
     }
   } else if (caret_x + font_size > layout_info->ox + layout_info->w) {
     // 超出可视区域右边缘的文本宽度
-    int32_t text_outside_right_w = text_w - layout_info->ox - layout_info->w;
+    float_t text_outside_right_w = text_w - layout_info->ox - layout_info->w;
     text_outside_right_w = tk_max(text_outside_right_w, 0);
-    layout_info->ox += tk_min(text_outside_right_w, font_size);
+    layout_info->ox += (int32_t)tk_min(text_outside_right_w, (float_t)font_size);
   }
 
   {
     // 文本结束位置到可视区域右边缘的空白宽度
-    int32_t blank_inside_right_w = layout_info->w - (text_w - layout_info->ox);
+    float_t blank_inside_right_w = layout_info->w - (text_w - layout_info->ox);
     if (blank_inside_right_w > 0) {
-      layout_info->ox -= blank_inside_right_w;
+      layout_info->ox -= (int32_t)blank_inside_right_w;
       layout_info->ox = tk_max(0, layout_info->ox);
     }
   }
@@ -578,7 +578,7 @@ static void text_edit_fill_glyph_arr(line_info_t* line, glyphs_t* glyphs, uint32
 
 // 记录当前行数据
 static void text_edit_finish_line(row_info_t* row, glyphs_t* glyphs, uint32_t offset0,
-                                  uint32_t line_start, uint32_t line_end, uint32_t x,
+                                  uint32_t line_start, uint32_t line_end, float_t x,
                                   bool_t add_num_line) {
   line_info_t* line = (line_info_t*)darray_get(&row->info, row->line_num - 1);
   line->x = 0;
@@ -602,7 +602,7 @@ static row_info_t* text_edit_single_line_layout_line(text_edit_t* text_edit, uin
   uint32_t caret_x = 0;
   DECL_IMPL(text_edit);
   const glyph_t* g = NULL;
-  uint32_t caret_text_w = 0;
+  float_t caret_text_w = 0;
   canvas_t* c = GET_CANVAS(text_edit);
   wstr_t* text = &(text_edit->widget->text);
   STB_TexteditState* state = &(impl->state);
@@ -611,8 +611,8 @@ static row_info_t* text_edit_single_line_layout_line(text_edit_t* text_edit, uin
   line_info_t* line = (line_info_t*)darray_head(&row->info);
   align_h_t align_h = widget_get_text_align_h(text_edit->widget);
   int32_t cursor_index = glyphs_get_glyph_index_from_str_index(glyphs, state->cursor);
-  uint32_t text_w = text_edit_measure_text_on_canvas(text_edit, glyphs, mask_glyphs, 0,
-                                                     glyphs_get_length(glyphs), c);
+  float_t text_w = text_edit_measure_text_on_canvas(text_edit, glyphs, mask_glyphs, 0,
+                                                    glyphs_get_length(glyphs), c);
 
   if (cursor_index < 0) {
     // 小于0 说明光标在末尾，查找最后一个字符的字模所在处
@@ -648,13 +648,13 @@ static row_info_t* text_edit_single_line_layout_line(text_edit_t* text_edit, uin
   row->length = line->length;
   layout_info->virtual_h = tk_max(y, layout_info->widget_h);
 
-  caret_x = caret_text_w;
+  caret_x = (int32_t)caret_text_w;
   if (text_w < layout_info->w) {
     layout_info->ox = 0;
     if (align_h == ALIGN_H_RIGHT) {
-      caret_x = layout_info->w - (text_w - caret_text_w);
+      caret_x = (int32_t)((float_t)layout_info->w - (text_w - caret_text_w));
     } else if (align_h == ALIGN_H_CENTER) {
-      caret_x = (layout_info->w - text_w) / 2 + caret_text_w;
+      caret_x = (int32_t)(((float_t)layout_info->w - text_w) / 2 + caret_text_w);
     }
   }
 
@@ -672,15 +672,15 @@ static row_info_t* text_edit_multi_line_layout_line(text_edit_t* text_edit, uint
                                                     uint32_t line_index, uint32_t offset,
                                                     glyphs_t* glyphs) {
   uint32_t i = 0;
-  uint32_t x = 0;
+  float_t x = 0;
   uint32_t gc = 0;
-  uint32_t char_w = 0;
+  float_t char_w = 0;
   uint32_t real_index = 0;
   uint32_t str_len = 0;
   uint32_t line_start = 0;
   uint32_t line_end = 0;
   uint32_t last_breakable_i = 0;
-  uint32_t last_breakable_x = 0;
+  float_t last_breakable_x = 0;
   const glyph_t* g = NULL;
   const glyph_t* last_g = NULL;
   DECL_IMPL(text_edit);
@@ -714,7 +714,7 @@ static row_info_t* text_edit_multi_line_layout_line(text_edit_t* text_edit, uint
       i++;
       line_end = i;
     } else {
-      char_w = (uint32_t)glyphs_measure(glyphs, real_index, gc) + CHAR_SPACING;
+      char_w = glyphs_measure(glyphs, real_index, gc) + CHAR_SPACING;
       if (impl->wrap_word && (x + char_w) > layout_info->w) {
         // 换行，有 last_break 数据就使用，没有以当前位置换行
         if (last_breakable_x > 0) {
@@ -1077,7 +1077,7 @@ static row_info_t* text_edit_ensure_row_layout(text_edit_t* text_edit, uint32_t 
   line_info_t* line = NULL;
   glyphs_t* mask_glyphs = NULL;
   uint32_t k = 0;
-  uint32_t pw = 0;
+  float_t pw = 0;
   return_value_if_fail(c != NULL && row_num < impl->rows->size, NULL);
   return_value_if_fail(impl->rows != NULL && row_num < impl->rows->capacity, NULL);
 
@@ -1150,7 +1150,7 @@ static row_info_t* text_edit_ensure_row_layout(text_edit_t* text_edit, uint32_t 
       pw += line->text_w;
     }
   }
-  ri->pixel_width = pw;
+  ri->pixel_width = (int32_t)pw;
   return row;
 }
 
@@ -1583,15 +1583,15 @@ static int32_t text_edit_calc_x_on_canvas(text_edit_t* text_edit, line_info_t* i
   text_layout_info_t* layout_info = &(impl->layout_info);
   align_h_t align_h = widget_get_text_align_h(text_edit->widget);
 
-  uint32_t row_width = text_edit_measure_text_on_canvas(text_edit, glyphs, mask_glyphs,
-                                                        iter->offset, iter->glyph_count, c);
+  float_t row_width = text_edit_measure_text_on_canvas(text_edit, glyphs, mask_glyphs, iter->offset,
+                                                       iter->glyph_count, c);
   if (row_width < layout_info->w) {
     switch (align_h) {
       case ALIGN_H_CENTER: {
-        return (layout_info->w - row_width) / 2;
+        return (int32_t)(((float_t)layout_info->w - row_width) / 2);
       }
       case ALIGN_H_RIGHT: {
-        return (layout_info->w - row_width);
+        return (int32_t)((float_t)layout_info->w - row_width);
       }
       default: {
         break;
@@ -1620,7 +1620,7 @@ static bool_t text_edit_need_paint_line_background(text_edit_t* text_edit, line_
 static ret_t text_edit_paint_line_background(text_edit_t* text_edit, canvas_t* c, line_info_t* iter,
                                              uint32_t y, uint32_t row_start, glyphs_t* glyphs,
                                              glyphs_t* mask_glyphs) {
-  uint32_t x = 0;
+  float_t x = 0;
   uint32_t k = 0;
   widget_t* widget = text_edit->widget;
   DECL_IMPL(text_edit);
@@ -1656,7 +1656,7 @@ static ret_t text_edit_paint_line_background(text_edit_t* text_edit, canvas_t* c
     bool_t selected = offset >= select_start && offset < select_end;
     bool_t preedit = text_edit_is_preedit_char(text_edit, offset);
     bool_t briefly_show = text_edit_is_briefly_show_char(text_edit, offset);
-    int32_t char_w = glyphs_measure(glyphs, iter->glyph_arr[k], 1);
+    float_t char_w = glyphs_measure(glyphs, iter->glyph_arr[k], 1);
     const glyph_t* g = glyphs_get(glyphs, iter->glyph_arr[k]);
     wchar_t chr =
         (impl->mask && (!preedit && !briefly_show)) ? impl->mask_char : (g != NULL ? g->chr : 0);
@@ -1680,12 +1680,13 @@ static ret_t text_edit_paint_line_background(text_edit_t* text_edit, canvas_t* c
     }
 
     if (draw_space || chr != STB_TEXTEDIT_NEWLINE) {
-      xy_t rx = x - layout_info->ox;
+      float_t rx = x - layout_info->ox;
       xy_t ry = y - layout_info->oy;
 
       if (selected || preedit) {
         if (g != NULL) {
-          canvas_fill_rect(c, rx, ry, g->next_glyph != NULL ? char_w : char_w + CHAR_SPACING,
+          canvas_fill_rect(c, (int32_t)rx, ry,
+                           (int32_t)(g->next_glyph != NULL ? char_w : char_w + CHAR_SPACING),
                            background_height);
         }
       }
@@ -1700,7 +1701,7 @@ static ret_t text_edit_paint_line_background(text_edit_t* text_edit, canvas_t* c
 static ret_t text_edit_paint_line(text_edit_t* text_edit, canvas_t* c, line_info_t* iter,
                                   uint32_t y, uint32_t row_start, glyphs_t* glyphs,
                                   glyphs_t* mask_glyphs) {
-  uint32_t x = 0;
+  float_t x = 0;
   uint32_t k = 0;
   widget_t* widget = text_edit->widget;
   DECL_IMPL(text_edit);
@@ -1729,7 +1730,7 @@ static ret_t text_edit_paint_line(text_edit_t* text_edit, canvas_t* c, line_info
     bool_t selected = offset >= select_start && offset < select_end;
     bool_t preedit = text_edit_is_preedit_char(text_edit, offset);
     bool_t briefly_show = text_edit_is_briefly_show_char(text_edit, offset);
-    int32_t char_w = glyphs_measure(glyphs, iter->glyph_arr[k], 1);
+    float_t char_w = glyphs_measure(glyphs, iter->glyph_arr[k], 1);
     const glyph_t* g = glyphs_get(glyphs, iter->glyph_arr[k]);
     wchar_t chr =
         (impl->mask && (!preedit && !briefly_show)) ? impl->mask_char : (g != NULL ? g->chr : 0);
@@ -1753,7 +1754,7 @@ static ret_t text_edit_paint_line(text_edit_t* text_edit, canvas_t* c, line_info
     }
 
     if (draw_space || chr != STB_TEXTEDIT_NEWLINE) {
-      xy_t rx = x - layout_info->ox;
+      float_t rx = x - layout_info->ox;
       xy_t ry = y - layout_info->oy;
 
       if (selected || preedit) {
@@ -1768,9 +1769,9 @@ static ret_t text_edit_paint_line(text_edit_t* text_edit, canvas_t* c, line_info
         if (impl->mask_char == '*') {
           oy = c->font_size / 6;
         }
-        canvas_draw_text_by_glyphs(c, mask_glyphs, 0, 1, rx, ry + oy);
+        canvas_draw_text_by_glyphs(c, mask_glyphs, 0, 1, (int32_t)rx, ry + oy);
       } else if (!draw_space) {
-        canvas_draw_text_by_glyphs(c, glyphs, iter->glyph_arr[k], 1, rx, ry);
+        canvas_draw_text_by_glyphs(c, glyphs, iter->glyph_arr[k], 1, (int32_t)rx, ry);
       }
 
       x += (g->next_glyph != NULL ? char_w : char_w + CHAR_SPACING);
@@ -2004,12 +2005,12 @@ static glyphs_t* text_edit_get_stb_glyphs(text_edit_impl_t* impl, uint32_t* row_
 }
 
 // 根据 layout_stb 中记录的行信息计算字符宽度
-static int text_edit_get_char_width(STB_TEXTEDIT_STRING* str, int pos, int offset) {
+static float text_edit_get_char_width(STB_TEXTEDIT_STRING* str, int pos, int offset) {
   DECL_IMPL(str);
   uint32_t row_start = 0;
   glyphs_t* glyphs = text_edit_get_stb_glyphs(impl, &row_start);
   const glyph_t* g = glyphs != NULL ? glyphs_get(glyphs, pos + offset) : NULL;
-  uint32_t mask_w = impl->mask_glyphs != NULL ? glyphs_measure(impl->mask_glyphs, 0, 1) : 0;
+  float_t mask_w = impl->mask_glyphs != NULL ? glyphs_measure(impl->mask_glyphs, 0, 1) : 0;
   uint32_t abs_str = 0;
   bool_t preedit = FALSE;
   bool_t briefly_show = FALSE;
@@ -2032,7 +2033,7 @@ static int text_edit_get_char_width(STB_TEXTEDIT_STRING* str, int pos, int offse
 
   {
     // 直接获取整个字模簇的宽度
-    int32_t chr_w = (mask_w > 0 && (!preedit && !briefly_show) && impl->mask)
+    float_t chr_w = (mask_w > 0 && (!preedit && !briefly_show) && impl->mask)
                         ? mask_w
                         : glyphs_measure(glyphs, pos + offset, g->glyph_count);
     if (chr_w > 0) {
@@ -2561,7 +2562,7 @@ static uint32_t text_edit_get_offset_at_point_in_line(text_edit_t* text_edit, ui
   DECL_IMPL(text_edit);
   uint32_t k = 0;
   uint32_t row_start = 0;
-  int32_t prev_x = 0;
+  float_t prev_x = 0;
   row_info_t* row = NULL;
   glyphs_t* glyphs = NULL;
 
@@ -2583,7 +2584,7 @@ static uint32_t text_edit_get_offset_at_point_in_line(text_edit_t* text_edit, ui
   for (k = 0; k < (uint32_t)line->glyph_count;) {
     uint32_t glyph_index = line->glyph_arr[k];
     const glyph_t* g = glyphs_get(glyphs, glyph_index);
-    int32_t width = text_edit_get_char_width(text_edit, glyph_index, 0);
+    float_t width = text_edit_get_char_width(text_edit, glyph_index, 0);
 
     if (g == NULL) {
       break;
@@ -2697,9 +2698,9 @@ static bool_t text_edit_is_need_layout(text_edit_t* text_edit) {
 }
 
 // 测量到指定行内字模位置的横向偏移
-static uint32_t text_edit_measure_to_target(glyphs_t* glyphs, line_info_t* line, int32_t target,
-                                            uint32_t* out_k) {
-  uint32_t x = 0;
+static float_t text_edit_measure_to_target(glyphs_t* glyphs, line_info_t* line, int32_t target,
+                                           uint32_t* out_k) {
+  float_t x = 0;
   uint32_t k = 0;
 
   for (k = 0; k < line->glyph_count;) {
@@ -2780,7 +2781,7 @@ static ret_t text_edit_update_caret_pos(text_edit_t* text_edit) {
 
       if ((line_begin <= impl->state.cursor && impl->state.cursor <= line_end) ||
           (j + 1 == row->line_num && impl->state.cursor == line_end)) {
-        uint32_t x = line->x;
+        float_t x = line->x;
         const glyph_t* g = NULL;
         int32_t cursor_index = 0;
         int32_t target = 0;
@@ -2837,7 +2838,7 @@ static ret_t text_edit_update_caret_pos(text_edit_t* text_edit) {
           }
         }
 
-        text_edit_set_caret_pos(impl, x, y, font_size, line_index, (uint32_t)i);
+        text_edit_set_caret_pos(impl, (int32_t)x, y, font_size, line_index, (uint32_t)i);
         break;
       }
     }

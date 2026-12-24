@@ -582,8 +582,8 @@ static ret_t vgcanvas_nanovg_plus_fill_text_by_glyphs(vgcanvas_t* vgcanvas, glyp
   for (i = start; i < nr; i++) {
     const glyph_t* g = glyphs_get(glyphs, i);
     if (g != NULL) {
-      xy_t xx = x * ratio + g->x;
-      xy_t yy = y * ratio + g->y + baseline;
+      float_t xx = x * ratio + g->x;
+      float_t yy = y * ratio + g->y + baseline;
       nvgp_glyph(vg, g->glyph_index, font_size, (float)xx, (float)yy, (float)g->w, (float)g->h,
                  g->data);
       x += (g->advance / ratio);

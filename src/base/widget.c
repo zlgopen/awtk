@@ -1626,10 +1626,10 @@ static ret_t widget_calc_icon_text_rect_impl(const rect_t* ir, int32_t font_size
   return_value_if_fail(spacer < ir->h && spacer < ir->w, RET_BAD_PARAMS);
   switch (icon_at) {
     case ICON_AT_CENTRE: {
-      int32_t w = ir->w - spacer - text_size - img_w;
+      int32_t icon_x = ir->x + (int32_t)(((float_t)ir->w - spacer - text_size - img_w) / 2);
       int32_t icon_h = ir->h - img_h;
-      *r_text = rect_init(ir->x + img_w + spacer + w / 2, ir->y, text_size, ir->h);
-      *r_icon = rect_init(ir->x + w / 2, ir->y + icon_h / 2, img_w, img_h);
+      *r_text = rect_init(icon_x + img_w + spacer, ir->y, (int32_t)text_size, ir->h);
+      *r_icon = rect_init(icon_x, ir->y + icon_h / 2, img_w, img_h);
       break;
     }
     case ICON_AT_RIGHT:
@@ -5541,11 +5541,11 @@ ret_t widget_draw_text_in_rect_with_glyphs(widget_t* widget, canvas_t* c, glyphs
   uint32_t i = 0;
   uint32_t end = 0;
   uint32_t* glyph_arr = NULL;
-  int32_t x = 0;
+  float_t x = 0;
   int32_t y = 0;
-  int32_t text_w = 0;
+  float_t text_w = 0;
   int32_t height = 0;
-  int32_t ellipses_w = 0;
+  float_t ellipses_w = 0;
   bool_t truncated = FALSE;
   glyphs_t ellipse_glyphs = {0};
   return_value_if_fail(widget != NULL && c != NULL && glyphs != NULL && r != NULL, RET_BAD_PARAMS);
@@ -5571,13 +5571,12 @@ ret_t widget_draw_text_in_rect_with_glyphs(widget_t* widget, canvas_t* c, glyphs
   if (ellipses && text_w > r->w) {
     /* 超宽：留出省略号宽度后截断 */
     if (font_init_glyphs(c->font, &ellipse_glyphs, L"...", 3, c->font_size, NULL) == RET_OK) {
-      ellipses_w =
-          (int32_t)glyphs_measure(&ellipse_glyphs, 0, glyphs_get_length(&ellipse_glyphs));
+      ellipses_w = glyphs_measure(&ellipse_glyphs, 0, glyphs_get_length(&ellipse_glyphs));
     }
     text_w = 0;
     for (end = 0; end < (uint32_t)len; end++) {
       const glyph_t* g = glyphs_get(glyphs, glyph_arr[end]);
-      int32_t char_w = (g != NULL) ? glyphs_measure(glyphs, glyph_arr[end], 1) : 0;
+      float_t char_w = (g != NULL) ? glyphs_measure(glyphs, glyph_arr[end], 1) : 0;
       if ((text_w + char_w + ellipses_w) >= r->w) {
         break;
       }
@@ -5596,7 +5595,7 @@ ret_t widget_draw_text_in_rect_with_glyphs(widget_t* widget, canvas_t* c, glyphs
         break;
       }
       case ALIGN_H_CENTER: {
-        x = r->x + ((r->w - text_w) >> 1);
+        x = r->x + ((float_t)r->w - text_w) / 2;
         break;
       }
       default: {
@@ -5629,7 +5628,7 @@ ret_t widget_draw_text_in_rect_with_glyphs(widget_t* widget, canvas_t* c, glyphs
     if (g == NULL || g->chr == '\r' || g->chr == '\n') {
       continue;
     }
-    canvas_draw_text_by_glyphs(c, glyphs, gi, 1, x, y);
+    canvas_draw_text_by_glyphs(c, glyphs, gi, 1, (int32_t)x, y);
     x += glyphs_measure(glyphs, gi, 1);
   }
 
@@ -5641,7 +5640,7 @@ ret_t widget_draw_text_in_rect_with_glyphs(widget_t* widget, canvas_t* c, glyphs
       if (g == NULL) {
         break;
       }
-      canvas_draw_text_by_glyphs(c, &ellipse_glyphs, i, 1, x, y);
+      canvas_draw_text_by_glyphs(c, &ellipse_glyphs, i, 1, (int32_t)x, y);
       x += glyphs_measure(&ellipse_glyphs, i, 1);
     }
   }

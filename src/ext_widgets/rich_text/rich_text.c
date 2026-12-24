@@ -139,7 +139,7 @@ static ret_t rich_text_on_paint_text(widget_t* widget, canvas_t* c) {
             cr.x = x;
             cr.y = r.y;
             cr.h = r.h;
-            cr.w = cw + 1;
+            cr.w = (int32_t)(cw + 1);
             if (font->align_v == ALIGN_V_BOTTOM) {
               cr.y -= r.h - iter->line_base + vmetrics.descent;
             }

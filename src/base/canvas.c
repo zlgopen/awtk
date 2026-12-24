@@ -775,7 +775,8 @@ ret_t canvas_draw_char(canvas_t* c, wchar_t chr, xy_t x, xy_t y) {
 static ret_t canvas_draw_text_impl(canvas_t* c, glyphs_t* glyphs, uint32_t start, uint32_t len,
                                    xy_t x, xy_t y, bool_t line_breaker) {
   uint32_t i;
-  xy_t left = x;
+  float_t left = x;
+  float_t draw_x = x;
   uint32_t nr = len + start;
   int32_t baseline = glyphs_get_font_ascent(glyphs);
   font_size_t font_size = glyphs_get_font_size(glyphs);
@@ -803,7 +804,7 @@ static ret_t canvas_draw_text_impl(canvas_t* c, glyphs_t* glyphs, uint32_t start
 
       if (line_breaker) {
         y += font_size;
-        x = left;
+        draw_x = left;
         continue;
       } else {
         space = TRUE;
@@ -811,13 +812,13 @@ static ret_t canvas_draw_text_impl(canvas_t* c, glyphs_t* glyphs, uint32_t start
     }
     g = glyphs_get(glyphs, i);
     if (!space && g != NULL) {
-      xy_t xx = x + g->x;
+      xy_t xx = (int32_t)(draw_x + g->x);
       xy_t yy = y + g->y + baseline;
 
       canvas_draw_glyph(c, (glyph_t*)g, xx, yy);
-      x += glyphs_measure(glyphs, i, 1);
+      draw_x += glyphs_measure(glyphs, i, 1);
     } else {
-      x += 4;
+      draw_x += 4;
     }
   }
 
@@ -2018,10 +2019,10 @@ float_t canvas_get_font_height(canvas_t* c) {
 
 ret_t canvas_draw_text_in_rect_by_glyphs(canvas_t* c, glyphs_t* glyphs, uint32_t start,
                                          uint32_t len, const rect_t* r_in) {
-  int x = 0;
   int y = 0;
+  float_t x = 0;
   rect_t r_fix = rect_init(0, 0, 0, 0);
-  int32_t text_w = 0;
+  float_t text_w = 0;
   int32_t height = glyphs_get_height(glyphs);
   rect_t* r = canvas_fix_rect(r_in, &r_fix);
   return_value_if_fail(c != NULL && glyphs != NULL && r != NULL, RET_BAD_PARAMS);
@@ -2048,11 +2049,11 @@ ret_t canvas_draw_text_in_rect_by_glyphs(canvas_t* c, glyphs_t* glyphs, uint32_t
       x = r->x + (r->w - text_w);
       break;
     default:
-      x = r->x + ((r->w - text_w) >> 1);
+      x = r->x + ((float_t)r->w - text_w) / 2;
       break;
   }
 
-  return canvas_draw_text_by_glyphs(c, glyphs, start, len, x, y);
+  return canvas_draw_text_by_glyphs(c, glyphs, start, len, (int32_t)x, y);
 }
 
 ret_t canvas_draw_text_in_rect(canvas_t* c, const wchar_t* str, uint32_t nr, const rect_t* r_in) {
@@ -2094,10 +2095,10 @@ static ret_t canvas_draw_text_in_rect_ellipses(canvas_t* c, glyphs_t* glyphs, ui
     text_w += char_w;
   }
 
-  r.w = text_w;
+  r.w = (int32_t)text_w;
   canvas_draw_text_in_rect_by_glyphs(c, glyphs, start, i - start, &r);
-  r.x += text_w;
-  r.w = ellipses_w;
+  r.x += (int32_t)text_w;
+  r.w = (int32_t)ellipses_w;
   if (glyphs_get_valid(&ellipse_glyphs)) {
     canvas_draw_text_in_rect_by_glyphs(c, &ellipse_glyphs, 0, glyphs_get_length(&ellipse_glyphs),
                                       &r);
