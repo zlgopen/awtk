@@ -488,6 +488,9 @@ ret_t hscroll_label_start(widget_t* widget) {
 
   if (hscroll_label->timer_id == TK_INVALID_ID) {
     hscroll_label->elapsed = 0;
+    if (!hscroll_label->reversed) {
+      hscroll_label->xoffset = 0;
+    }
     if (hscroll_label->delay == 0) {
       hscroll_label->timer_id = widget_add_timer(widget, hscroll_label_on_timer, 16);
     } else {

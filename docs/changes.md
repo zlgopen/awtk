@@ -2,6 +2,7 @@
 
 2026/12/25
   * 修复 hscroll_label 在 ellipses 和 only_focus 开启，focusable 关闭时，获得焦点瞬间可能短暂显示完整文本的问题(感谢雪飞提供补丁)
+  * 修复 hscroll_label 开启 ellipses 时，当文本滚动到末尾并重新显示省略号时，此时鼠标点击会显示文本末尾的问题(感谢雪飞提供补丁)
 
 2026/12/24
   * 修改 widget_measure_text 传入空串时不打印告警提示(感谢朝泽提供补丁)
