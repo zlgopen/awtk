@@ -389,7 +389,7 @@ static ret_t hscroll_label_check_and_start(widget_t* widget) {
   hscroll_label_t* hscroll_label = HSCROLL_LABEL(widget);
   return_value_if_fail(widget != NULL && hscroll_label != NULL, RET_BAD_PARAMS);
   if (hscroll_label->only_focus) {
-    if (widget->focused) {
+    if (widget->focusable && widget->focused) {
       hscroll_label_start(widget);
     }
   } else if (hscroll_label->only_parent_focus) {
@@ -551,9 +551,7 @@ static ret_t hscroll_label_on_event(widget_t* widget, event_t* e) {
 #else
     case EVT_FOCUS: {
 #endif
-      if (!hscroll_label_is_running(widget)) {
-        hscroll_label_start(widget);
-      }
+      hscroll_label_check_and_start(widget);
       break;
     }
 #ifdef WITH_STATE_ACTIVATED

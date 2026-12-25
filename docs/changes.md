@@ -1,5 +1,8 @@
 # 最新动态
 
+2026/12/25
+  * 修复 hscroll_label 在 ellipses 和 only_focus 开启，focusable 关闭时，获得焦点瞬间可能短暂显示完整文本的问题(感谢雪飞提供补丁)
+
 2026/12/24
   * 修改 widget_measure_text 传入空串时不打印告警提示(感谢朝泽提供补丁)
   * 完善 glyphs_measure 的使用(感谢泽武提供补丁)
