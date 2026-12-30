@@ -1,4 +1,4 @@
-﻿/**
+/**
  * File:   object_fifo_default.c
  * Author: AWTK Develop Team
  * Brief:  object_fifo 的默认实现
@@ -78,7 +78,8 @@ static object_t* object_fifo_default_part_clone(object_t* obj, uint32_t index, u
     } else {
       uint32_t part = fifo->capacity - index;
       memcpy(fifo_clone->buffer, start, fifo->unit_size * part);
-      memcpy(fifo_clone->buffer, fifo_clone->buffer, fifo->unit_size * (nr - part));
+      memcpy(fifo_clone->buffer + fifo->unit_size * part, fifo->buffer,
+             fifo->unit_size * (nr - part));
     }
 
     fifo_clone->size = nr;

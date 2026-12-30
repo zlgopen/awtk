@@ -1,4 +1,4 @@
-﻿#include "tkc/utils.h"
+#include "tkc/utils.h"
 #include "tkc/object_fifo_default.h"
 #include "gtest/gtest.h"
 #include <string>
@@ -260,6 +260,32 @@ TEST(ObjectFifo, part_clone) {
   ASSERT_EQ(object_fifo_get_size(clone), 2u);
   ASSERT_EQ(*(int*)object_fifo_get(clone, 0), 2);
   ASSERT_EQ(*(int*)object_fifo_get(clone, 1), 3);
+
+  TK_OBJECT_UNREF(clone);
+  TK_OBJECT_UNREF(obj);
+}
+
+TEST(ObjectFifo, part_clone_wrapped) {
+  int data[4] = {1, 2, 3, 4};
+  int data2[2] = {5, 6};
+  tk_object_t* obj = object_fifo_default_create(4, sizeof(int));
+  tk_object_t* clone = NULL;
+
+  ASSERT_EQ(object_fifo_npush(obj, data, 4), RET_OK);
+  ASSERT_EQ(object_fifo_npop(obj, 2), RET_OK);
+  ASSERT_EQ(object_fifo_npush(obj, data2, 2), RET_OK);
+  ASSERT_EQ(*(int*)object_fifo_get(obj, 0), 3);
+  ASSERT_EQ(*(int*)object_fifo_get(obj, 1), 4);
+  ASSERT_EQ(*(int*)object_fifo_get(obj, 2), 5);
+  ASSERT_EQ(*(int*)object_fifo_get(obj, 3), 6);
+
+  /* wrapped: logical [1, 4) maps to abs [3, 4) + [0, 2) */
+  clone = object_fifo_part_clone(obj, 1, 3);
+  ASSERT_NE(clone, (tk_object_t*)NULL);
+  ASSERT_EQ(object_fifo_get_size(clone), 3u);
+  ASSERT_EQ(*(int*)object_fifo_get(clone, 0), 4);
+  ASSERT_EQ(*(int*)object_fifo_get(clone, 1), 5);
+  ASSERT_EQ(*(int*)object_fifo_get(clone, 2), 6);
 
   TK_OBJECT_UNREF(clone);
   TK_OBJECT_UNREF(obj);
