@@ -670,67 +670,6 @@ ret_t remote_ui_get_loaded_assets_info(remote_ui_t* ui, const char* file) {
   return remote_ui_download_file(ui, REMOTE_UI_FILE_LOADED_ASSETS_INFO, file);
 }
 
-#ifdef WITH_FULL_REMOTE_UI
-static ret_t value_from_str(value_t* v, int32_t value_type, const char* str) {
-  switch (value_type) {
-    case VALUE_TYPE_STRING: {
-      value_set_str(v, str);
-      break;
-    }
-    case VALUE_TYPE_INT8: {
-      value_set_int8(v, tk_atoi(str));
-      break;
-    }
-    case VALUE_TYPE_INT16: {
-      value_set_int16(v, tk_atoi(str));
-      break;
-    }
-    case VALUE_TYPE_INT32: {
-      value_set_int32(v, tk_atoi(str));
-      break;
-    }
-    case VALUE_TYPE_INT64: {
-      value_set_int64(v, tk_atol(str));
-      break;
-    }
-    case VALUE_TYPE_UINT8: {
-      value_set_uint8(v, tk_atoi(str));
-      break;
-    }
-    case VALUE_TYPE_UINT16: {
-      value_set_uint16(v, tk_atoi(str));
-      break;
-    }
-    case VALUE_TYPE_UINT32: {
-      value_set_uint32(v, tk_atoi(str));
-      break;
-    }
-    case VALUE_TYPE_UINT64: {
-      value_set_uint64(v, tk_atol(str));
-      break;
-    }
-    case VALUE_TYPE_FLOAT: {
-      value_set_float(v, tk_atof(str));
-      break;
-    }
-    case VALUE_TYPE_DOUBLE: {
-      value_set_double(v, tk_atof(str));
-      break;
-    }
-    case VALUE_TYPE_WSTRING: {
-      value_set_wstr(v, tk_wstr_dup_utf8(str));
-      break;
-    }
-    default: {
-      value_set_int(v, 0);
-      log_debug("not supported value type:%d\n", value_type);
-      break;
-    }
-  }
-  return RET_OK;
-}
-#endif /*WITH_FULL_REMOTE_UI*/
-
 ret_t remote_ui_dispatch_one(remote_ui_t* ui, rbuffer_t* rb) {
   ret_t ret = RET_FAIL;
   uint32_t type = 0;
