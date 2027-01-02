@@ -547,14 +547,6 @@ static char* load_line(const char* s) {
   return NULL;
 }
 
-static void ignore_to_line_end(const char** s) {
-  const char* p = *s;
-  while (*p && *p != '\n') {
-    ++p;
-  }
-  *s = p;
-}
-
 static char* load_type(const char** s) {
   const char* start = *s;
   const char* end = *s;
@@ -668,15 +660,6 @@ static ret_t param_free(mparam_t* param) {
   return RET_OK;
 }
 
-static const char* last_space(const char* s) {
-  const char* end = s + strlen(s) - 1;
-  for (; end >= s; --end) {
-    if (is_space(*end)) {
-      return end;
-    }
-  }
-  return NULL;
-}
 
 static const char* last_not_id(const char* s) {
   const char* end = s + strlen(s) - 1;

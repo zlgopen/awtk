@@ -26,65 +26,65 @@
   {                                              \
     const widget_vtable_t* iter = vt;            \
     value = NULL;                                \
-    do {                                         \
+    while (iter != NULL) {                       \
       if (iter->name != NULL) {                  \
         value = iter->name;                      \
         break;                                   \
       }                                          \
       iter = widget_get_parent_vtable(iter);     \
-    } while (iter != NULL);                      \
+    }                                            \
   }
 
 #define widget_vtable_func(widget, func, ret, find, arges_list) \
   {                                                             \
     find = FALSE;                                               \
     const widget_vtable_t* iter = widget->vt;                   \
-    do {                                                        \
+    while (iter != NULL) {                                      \
       if (iter->func != NULL) {                                 \
         ret = iter->func arges_list;                            \
         find = TRUE;                                            \
         break;                                                  \
       }                                                         \
       iter = widget_get_parent_vtable(iter);                    \
-    } while (iter != NULL);                                     \
+    }                                                           \
   }
 
 #define widget_vtable_func_ret(widget, func, ret, arges_list) \
   {                                                           \
     const widget_vtable_t* iter = widget->vt;                 \
-    do {                                                      \
+    while (iter != NULL) {                                    \
       if (iter->func != NULL) {                               \
         ret = iter->func arges_list;                          \
         break;                                                \
       }                                                       \
       iter = widget_get_parent_vtable(iter);                  \
-    } while (iter != NULL);                                   \
+    }                                                         \
   }
 
 #define widget_vtable_func_by_parent(curr_vt, func, ret, find, arges_list) \
   {                                                                        \
     find = FALSE;                                                          \
     const widget_vtable_t* iter = widget_get_parent_vtable(curr_vt);       \
-    do {                                                                   \
+    while (iter != NULL) {                                                 \
       if (iter->func != NULL) {                                            \
         ret = iter->func arges_list;                                       \
         find = TRUE;                                                       \
         break;                                                             \
       }                                                                    \
       iter = widget_get_parent_vtable(iter);                               \
-    } while (iter != NULL);                                                \
+    }                                                                      \
   }
 
 #define widget_vtable_func_ret_by_parent(curr_vt, func, ret, arges_list) \
   {                                                                      \
     const widget_vtable_t* iter = widget_get_parent_vtable(curr_vt);     \
-    do {                                                                 \
+    while (iter != NULL) {                                               \
       if (iter->func != NULL) {                                          \
         ret = iter->func arges_list;                                     \
         break;                                                           \
       }                                                                  \
       iter = widget_get_parent_vtable(iter);                             \
-    } while (iter != NULL);                                              \
+    }                                                                    \
   }
 
 widget_vtable_t* widget_vtable_init(widget_vtable_t* vt, const widget_vtable_t* parent) {

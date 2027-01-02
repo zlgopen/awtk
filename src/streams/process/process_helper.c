@@ -120,6 +120,7 @@ process_handle_t process_create(const char* file_path, const char** args, uint32
   uint32_t i = 0;
   BOOL ret = FALSE;
   BOOL ret1 = FALSE;
+  BOOL attr_list_inited = FALSE;
   HANDLE h_std_in_rd;
   HANDLE h_std_out_wr;
   HANDLE handle_pipe[2];
@@ -128,7 +129,7 @@ process_handle_t process_create(const char* file_path, const char** args, uint32
   wchar_t* work_dir = NULL;
   SIZE_T AttributeListSize;
   SECURITY_ATTRIBUTES sa_attr;
-  LPPROC_THREAD_ATTRIBUTE_LIST lpAttributeList;
+  LPPROC_THREAD_ATTRIBUTE_LIST lpAttributeList = NULL;
   process_handle_t handle = TKMEM_ZALLOC(process_info_t);
   int lastError = 0;
   return_value_if_fail(handle != NULL, NULL);
@@ -161,6 +162,7 @@ process_handle_t process_create(const char* file_path, const char** args, uint32
   goto_error_if_fail(lpAttributeList != NULL);
   ret = InitializeProcThreadAttributeList(lpAttributeList, 1, 0, &AttributeListSize);
   goto_error_if_fail(ret);
+  attr_list_inited = TRUE;
   ret1 = UpdateProcThreadAttribute(lpAttributeList, 0, PROC_THREAD_ATTRIBUTE_HANDLE_LIST,
                                    handle_pipe, sizeof(handle_pipe), NULL, NULL);
   goto_error_if_fail(ret1);
@@ -212,6 +214,8 @@ process_handle_t process_create(const char* file_path, const char** args, uint32
 
   DeleteProcThreadAttributeList(lpAttributeList);
   HeapFree(GetProcessHeap(), 0, lpAttributeList);
+  lpAttributeList = NULL;
+  attr_list_inited = FALSE;
 
   handle->rthread = tk_thread_create(process_read_pipe_on_thread, handle);
   goto_error_if_fail(handle->rthread != NULL);
@@ -223,7 +227,7 @@ error:
   log_error("%s:lastError = %d\r\n", __FUNCTION__, lastError);
 
   if (lpAttributeList != NULL) {
-    if (!ret1) {
+    if (attr_list_inited) {
       DeleteProcThreadAttributeList(lpAttributeList);
     }
     HeapFree(GetProcessHeap(), 0, lpAttributeList);

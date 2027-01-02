@@ -303,15 +303,6 @@ static const char* debugger_lldb_get_source_path(debugger_t* debugger, uint32_t 
   return tk_object_get_prop_str(callstack, path);
 }
 
-static int64_t debugger_lldb_get_source_reference(debugger_t* debugger, uint32_t frame_index) {
-  char path[MAX_PATH + 1] = {0};
-  tk_object_t* callstack = debugger_lldb_get_callstack_obj(debugger);
-  return_value_if_fail(callstack != NULL, 0);
-
-  tk_snprintf(path, sizeof(path), "body.stackFrames.[%u].source.sourceReference", frame_index);
-  return tk_object_get_prop_int64(callstack, path, 0);
-}
-
 static int64_t debugger_lldb_get_source_line(debugger_t* debugger, uint32_t frame_index) {
   char path[MAX_PATH + 1] = {0};
   tk_object_t* callstack = debugger_lldb_get_callstack_obj(debugger);
@@ -1046,7 +1037,6 @@ static ret_t debugger_lldb_set_variables_impl(debugger_t* debugger, const char* 
   ret_t ret = RET_OK;
   tk_object_t* req = NULL;
   tk_object_t* resp = NULL;
-  tk_object_t* this_obj = NULL;
   return_value_if_fail(debugger != NULL, RET_BAD_PARAMS);
   req = debugger_lldb_create_set_variable_data_req(debugger, name, variables_reference, value);
   return_value_if_fail(req != NULL, RET_FAIL);

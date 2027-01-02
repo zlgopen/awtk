@@ -325,3 +325,15 @@ TEST(TextSelector, parse_options_special_chars1) {
 
   widget_destroy(w);
 }
+
+TEST(TextSelector, selected_index_missing_option_with_tr_text) {
+  widget_t* w = text_selector_create(NULL, 10, 20, 30, 40);
+  text_selector_t* text_selector = TEXT_SELECTOR(w);
+
+  ASSERT_EQ(text_selector_append_option(w, 0, "000"), RET_OK);
+  widget_set_tr_text(w, "tr_key");
+  ASSERT_EQ(text_selector_set_selected_index(w, 8), RET_BAD_PARAMS);
+  ASSERT_EQ(text_selector->selected_index, 0);
+
+  widget_destroy(w);
+}

@@ -52,12 +52,6 @@ static ret_t list_item_seperator_on_value_changed(void* ctx, event_t* e) {
   return RET_OK;
 }
 
-static ret_t list_item_seperator_on_will_open(void* ctx, event_t* e) {
-  widget_t* widget = WIDGET(ctx);
-  list_item_seperator_update(widget, widget_get_value_int(widget));
-  return RET_REMOVE;
-}
-
 widget_t* list_item_seperator_create(widget_t* parent, xy_t x, xy_t y, wh_t w, wh_t h) {
   widget_t* widget =
       check_button_create_ex(parent, x, y, w, h, WIDGET_TYPE_LIST_ITEM_SEPERATOR, FALSE);

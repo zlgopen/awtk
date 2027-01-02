@@ -840,18 +840,6 @@ static void ffr_get_standard_rounded_rect_radius(const rect_t* r, uint32_t* radi
   FFR_SET_STANDARD_RADIUS(is_h, w, h, radius_br);
 }
 
-static void ffr_get_standard_rounded_rect_radius_f(const rectf_t* r, float_t* radius_tl,
-                                                   float_t* radius_tr, float_t* radius_bl,
-                                                   float_t* radius_br) {
-  float_t w = r->w / 2;
-  float_t h = r->h / 2;
-  bool_t is_h = w > h;
-  FFR_SET_STANDARD_RADIUS(is_h, w, h, radius_tl);
-  FFR_SET_STANDARD_RADIUS(is_h, w, h, radius_tr);
-  FFR_SET_STANDARD_RADIUS(is_h, w, h, radius_bl);
-  FFR_SET_STANDARD_RADIUS(is_h, w, h, radius_br);
-}
-
 static int32_t ffr_get_rounded_rect_mid_length(uint32_t radius, uint32_t total_length, float_t* l1,
                                                float_t* l2, float_t* angle, bool_t is_add) {
   float_t a = M_FFR_PI_2;
@@ -1148,178 +1136,6 @@ static ret_t ffr_draw_fill_rounded_rect(canvas_t* c, const rect_t* r, const grad
   return RET_OK;
 }
 
-static void ffr_draw_rounded_rect_draw_stroke_with_canvas(canvas_t* c, const rect_t* r,
-                                                          color_t color, uint32_t radius,
-                                                          uint32_t radius_tl, uint32_t radius_tr,
-                                                          uint32_t radius_bl, uint32_t radius_br,
-                                                          uint32_t border_width,
-                                                          int32_t border_model) {
-  float_t w1 = 0.0f;
-  float_t w2 = 0.0f;
-  float_t h1 = 0.0f;
-  float_t h2 = 0.0f;
-  float_t angle_v = 0.0f;
-  float_t angle_h = 0.0f;
-
-  int32_t x = r->x;
-  int32_t y = r->y;
-  int32_t x1 = x + radius;
-  int32_t y1 = y + radius;
-  int32_t x2 = x + r->w - radius;
-  int32_t y2 = y + r->h - radius;
-  int32_t mid_lenght_v = ffr_get_rounded_rect_mid_length(radius, r->h, &w1, &h1, &angle_v, TRUE);
-  int32_t mid_lenght_h = ffr_get_rounded_rect_mid_length(radius, r->w, &h2, &w2, &angle_h, TRUE);
-
-  int32_t v_x1 = x + (int32_t)w2;
-  int32_t v_x2 = x + (int32_t)w2 + mid_lenght_h;
-  int32_t v_y1 = y + (int32_t)h1;
-  int32_t v_y2 = y + (int32_t)h1 + mid_lenght_v;
-
-  gradient_t gradient;
-  darray_t point_list_45 = {0};
-  darray_t tmp_point_list_45 = {0};
-
-  ffr_point_pix_t* point_pix_cache_list = NULL;
-  uint32_t size = ANGLE2SIZE(M_FFR_PI_4, radius) + 1;
-
-  gradient_init_simple(&gradient, color.color);
-  if (size <= FFR_POINT_PIX_CACHE_SIZE) {
-    point_pix_cache_list = ffr_point_pix_cache_list;
-  } else {
-    point_pix_cache_list = TKMEM_ZALLOCN(ffr_point_pix_t, size);
-  }
-
-  darray_init(&point_list_45, size, NULL, NULL);
-  darray_init(&tmp_point_list_45, size, NULL, NULL);
-
-  Wu_D_Circle(radius, &point_list_45, point_pix_cache_list);
-
-  canvas_set_stroke_color(c, color);
-
-  if (radius_tr > 0) {
-    float_t tmp_angle_h = ffr_draw_rounded_get_vertex_angle_by_border_model(
-        border_model, FFR_VERTEXT_TYPE_TOP_REIGHT, TRUE, angle_h);
-    float_t tmp_angle_v = ffr_draw_rounded_get_vertex_angle_by_border_model(
-        border_model, FFR_VERTEXT_TYPE_TOP_REIGHT, FALSE, angle_v);
-    ffr_draw_arc_point_list(c, r, v_x2, v_y1, x2, y1, tmp_angle_h, tmp_angle_v, radius,
-                            FFR_VERTEXT_TYPE_TOP_REIGHT, &gradient, &tmp_point_list_45,
-                            &point_list_45, FALSE);  // 右上角
-  }
-  if (radius_tl > 0) {
-    float_t tmp_angle_h = ffr_draw_rounded_get_vertex_angle_by_border_model(
-        border_model, FFR_VERTEXT_TYPE_TOP_LEFT, TRUE, angle_h);
-    float_t tmp_angle_v = ffr_draw_rounded_get_vertex_angle_by_border_model(
-        border_model, FFR_VERTEXT_TYPE_TOP_LEFT, FALSE, angle_v);
-    ffr_draw_arc_point_list(c, r, v_x1, v_y1, x1, y1, tmp_angle_h, tmp_angle_v, radius,
-                            FFR_VERTEXT_TYPE_TOP_LEFT, &gradient, &tmp_point_list_45,
-                            &point_list_45, FALSE);  // 左上角
-  }
-  if (radius_bl > 0) {
-    float_t tmp_angle_h = ffr_draw_rounded_get_vertex_angle_by_border_model(
-        border_model, FFR_VERTEXT_TYPE_BOTTOM_LEFT, TRUE, angle_h);
-    float_t tmp_angle_v = ffr_draw_rounded_get_vertex_angle_by_border_model(
-        border_model, FFR_VERTEXT_TYPE_BOTTOM_LEFT, FALSE, angle_v);
-    ffr_draw_arc_point_list(c, r, v_x1, v_y2, x1, y2, tmp_angle_h, tmp_angle_v, radius,
-                            FFR_VERTEXT_TYPE_BOTTOM_LEFT, &gradient, &tmp_point_list_45,
-                            &point_list_45, FALSE);  // 左下角
-  }
-
-  if (radius_br > 0) {
-    float_t tmp_angle_h = ffr_draw_rounded_get_vertex_angle_by_border_model(
-        border_model, FFR_VERTEXT_TYPE_BOTTOM_REIGHT, TRUE, angle_h);
-    float_t tmp_angle_v = ffr_draw_rounded_get_vertex_angle_by_border_model(
-        border_model, FFR_VERTEXT_TYPE_BOTTOM_REIGHT, FALSE, angle_v);
-    ffr_draw_arc_point_list(c, r, v_x2, v_y2, x2, y2, tmp_angle_h, tmp_angle_v, radius,
-                            FFR_VERTEXT_TYPE_BOTTOM_REIGHT, &gradient, &tmp_point_list_45,
-                            &point_list_45, FALSE);  // 右下角
-  }
-
-  canvas_set_stroke_color(c, color);
-  if (mid_lenght_v != 0 || radius_tl != 0 || radius_bl != 0 || radius_tr != 0 || radius_br != 0) {
-    uint32_t tmp_y1 = v_y1;
-    uint32_t tmp_y2 = v_y1;
-    uint32_t tmp_h1 = mid_lenght_v;
-    uint32_t tmp_h2 = mid_lenght_v;
-    if (radius_tl == 0) {
-      if (border_model & BORDER_TOP) {
-        tmp_y1 = y + 1;
-        tmp_h1 += radius - 1;
-      } else {
-        tmp_y1 = y;
-        tmp_h1 += radius;
-      }
-    }
-    if (radius_bl == 0) {
-      if (border_model & BORDER_BOTTOM) {
-        tmp_h1 += radius - 1;
-      } else {
-        tmp_h1 += radius;
-      }
-    }
-
-    if (radius_tr == 0) {
-      if (border_model & BORDER_TOP) {
-        tmp_y2 = y + 1;
-        tmp_h2 += radius - 1;
-      } else {
-        tmp_y2 = y;
-        tmp_h2 += radius;
-      }
-    }
-    if (radius_br == 0) {
-      if (border_model & BORDER_BOTTOM) {
-        tmp_h2 += radius - 1;
-      } else {
-        tmp_h2 += radius;
-      }
-    }
-    if (border_model & BORDER_LEFT && tmp_h1 != 0) {
-      canvas_draw_vline(c, x, tmp_y1, tmp_h1);  //左边边
-    }
-    if (border_model & BORDER_RIGHT && tmp_h2 != 0) {
-      canvas_draw_vline(c, (xy_t)(v_x2 + w2 - 1), tmp_y2, tmp_h2);  //右边边
-    }
-  }
-
-  if (mid_lenght_h != 0 || radius_tl != 0 || radius_bl != 0 || radius_tr != 0 || radius_br != 0) {
-    uint32_t tmp_x1 = v_x1;
-    uint32_t tmp_x2 = v_x1;
-    uint32_t tmp_w1 = mid_lenght_h;
-    uint32_t tmp_w2 = mid_lenght_h;
-
-    if (radius_tl == 0) {
-      tmp_x1 = x;
-      tmp_w1 += radius;
-    }
-    if (radius_tr == 0) {
-      tmp_w1 += radius;
-    }
-
-    if (radius_bl == 0) {
-      tmp_x2 = x;
-      tmp_w2 += radius;
-    }
-    if (radius_br == 0) {
-      tmp_w2 += radius;
-    }
-
-    if (border_model & BORDER_TOP && tmp_w1 != 0) {
-      canvas_draw_hline(c, tmp_x1, y, tmp_w1);  //上边边
-    }
-    if (border_model & BORDER_BOTTOM && tmp_w2 != 0) {
-      canvas_draw_hline(c, tmp_x2, (xy_t)(v_y2 + h1 - 1), tmp_w2);  //下边边
-    }
-  }
-
-  darray_deinit(&point_list_45);
-  darray_deinit(&tmp_point_list_45);
-
-  if (size > FFR_POINT_PIX_CACHE_SIZE && point_pix_cache_list != NULL) {
-    TKMEM_FREE(point_pix_cache_list);
-    point_pix_cache_list = NULL;
-  }
-}
-
 static ret_t ffr_draw_stroke_rounded_rect(canvas_t* c, const rectf_t* r, color_t color,
                                           float_t radius_tl, float_t radius_tr, float_t radius_bl,
                                           float_t radius_br, uint32_t border_width,
@@ -1346,12 +1162,16 @@ static ret_t ffr_draw_fill_rounded_rect_ex(canvas_t* c, const rect_t* r, const r
                                            uint32_t radius_tr, uint32_t radius_bl,
                                            uint32_t radius_br) {
   uint32_t radius = 0;
-  xy_t x = r->x + c->ox;
-  xy_t y = r->y + c->oy;
-  xy_t x2 = x + r->w - 1;
-  xy_t y2 = y + r->h - 1;
+  xy_t x = 0;
+  xy_t y = 0;
+  xy_t x2 = 0;
+  xy_t y2 = 0;
 
   return_value_if_fail(c != NULL && r != NULL && gradient != NULL, RET_BAD_PARAMS);
+  x = r->x + c->ox;
+  y = r->y + c->oy;
+  x2 = x + r->w - 1;
+  y2 = y + r->h - 1;
   if (!canvas_is_rect_in_clip_rect(c, x, y, x2, y2)) {
     return RET_OK;
   }
@@ -1377,13 +1197,18 @@ static ret_t ffr_draw_stroke_rounded_rect_ex(canvas_t* c, const rect_t* r, const
                                              int32_t border_model) {
   color_t tc;
   uint32_t radius = 0;
-  xy_t x = r->x + c->ox - ((border_width + 1) >> 1);
-  xy_t y = r->y + c->oy - ((border_width + 1) >> 1);
-  xy_t x2 = x + r->w - 1 + ((border_width + 1));
-  xy_t y2 = y + r->h - 1 + ((border_width + 1));
-  /* 为了解决 agge 模式圆角矩形的填充抗锯齿部分和边框的抗锯齿部分叠加在一起导致漏出的情况，让边框多画一些东西挡住背景色的抗锯齿部分 */
-  rectf_t rf = rectf_init(r->x - 0.4f, r->y - 0.4f, r->w + 0.8f, r->h + 0.8f);
+  xy_t x = 0;
+  xy_t y = 0;
+  xy_t x2 = 0;
+  xy_t y2 = 0;
+  rectf_t rf;
   return_value_if_fail(c != NULL && r != NULL && color != NULL, RET_BAD_PARAMS);
+  x = r->x + c->ox - ((border_width + 1) >> 1);
+  y = r->y + c->oy - ((border_width + 1) >> 1);
+  x2 = x + r->w - 1 + ((border_width + 1));
+  y2 = y + r->h - 1 + ((border_width + 1));
+  /* 为了解决 agge 模式圆角矩形的填充抗锯齿部分和边框的抗锯齿部分叠加在一起导致漏出的情况，让边框多画一些东西挡住背景色的抗锯齿部分 */
+  rf = rectf_init(r->x - 0.4f, r->y - 0.4f, r->w + 0.8f, r->h + 0.8f);
   tc = *color;
   if (!canvas_is_rect_in_clip_rect(c, x, y, x2, y2) || border_model == BORDER_NONE) {
     return RET_OK;

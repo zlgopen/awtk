@@ -234,6 +234,7 @@ static ret_t draggable_on_parent_pointer_down(void* ctx, event_t* e) {
     draggable_t* draggable = DRAGGABLE(widget);
     return_value_if_fail(draggable != NULL, RET_BAD_PARAMS);
     widget_t* target = draggable_get_target(widget);
+    return_value_if_fail(draggable->drag_native_window || target != NULL, RET_BAD_PARAMS);
 
     draggable->pressed = TRUE;
     draggable->down.x = evt->x;
@@ -337,18 +338,21 @@ static ret_t draggable_on_parent_pointer_up(void* ctx, event_t* e) {
 
     draggable->pressed = FALSE;
     target = draggable_get_target(widget);
-    dx = target->x - draggable->saved_position.x;
-    dy = target->y - draggable->saved_position.y;
+    if (target != NULL) {
+      dx = target->x - draggable->saved_position.x;
+      dy = target->y - draggable->saved_position.y;
 
-    if (tk_abs(dx) > 5 || tk_abs(dy) > 5) {
-      pointer_event_t abort;
-      pointer_event_init(&abort, EVT_POINTER_DOWN_ABORT, NULL, 0, 0);
-      widget_dispatch(widget->parent, (event_t*)&abort);
+      if (tk_abs(dx) > 5 || tk_abs(dy) > 5) {
+        pointer_event_t abort;
+        pointer_event_init(&abort, EVT_POINTER_DOWN_ABORT, NULL, 0, 0);
+        widget_dispatch(widget->parent, (event_t*)&abort);
+      }
     }
 
     widget_ungrab(widget->parent->parent, widget->parent);
 
     widget_dispatch_simple_event(widget, EVT_DRAG_END);
+    return_value_if_fail(target != NULL, RET_BAD_PARAMS);
   }
 
   return RET_OK;

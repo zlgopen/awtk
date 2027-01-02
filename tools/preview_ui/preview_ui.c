@@ -214,7 +214,7 @@ static ret_t plugins_dll_register(const char* dirname, const char* render_mode) 
       dl = tk_dl_open(path);
       if (dl == NULL) {
 #ifdef WIN32
-        log_debug("Open dynamic library failed: %s, error code: %d!\n", path, GetLastError());
+        log_debug("Open dynamic library failed: %s, error code: %lu!\n", path, GetLastError());
 #else
         log_debug("Open dynamic library failed: %s!\n", path);
 #endif
@@ -263,10 +263,6 @@ static ret_t refresh_in_timer(const timer_info_t* info) {
   widget_invalidate(widget, NULL);
 
   return RET_REPEAT;
-}
-
-static ret_t get_res_strings_file_path(char* result, size_t size) {
-  return path_build(result, size, s_res_root, s_theme, "strings", "strings.xml", NULL);
 }
 
 static ret_t application_on_launch(void) {

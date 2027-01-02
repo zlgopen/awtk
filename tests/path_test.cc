@@ -203,6 +203,12 @@ TEST(Path, build) {
   ASSERT_EQ(string(result), normalPath("a/b"));
 }
 
+TEST(Path, build_overflow) {
+  char result[4];
+  ASSERT_EQ(path_build(result, sizeof(result), "abcd", NULL), RET_FAIL);
+  ASSERT_EQ(path_build(result, sizeof(result), "a", "bcde", NULL), RET_FAIL);
+}
+
 TEST(Path, abs) {
   char result[MAX_PATH + 1];
   ASSERT_EQ(path_abs("abc", result, sizeof(result)), RET_OK);

@@ -214,7 +214,7 @@ ret_t tk_socket_bind_ex(int sock, const char* ip, int port) {
   memset(&s, 0, sizeof(s));
 
   if (ip != NULL) {
-    tk_socket_resolve(ip, port, &s);
+    return_value_if_fail(tk_socket_resolve(ip, port, &s) != NULL, RET_FAIL);
   } else {
     s.sin_family = AF_INET;
     s.sin_port = htons(port);
@@ -254,13 +254,18 @@ int tk_tcp_listen_ex(const char* ip, int port) {
 
   if (setsockopt(sock, SOL_SOCKET, SO_REUSEADDR, (char*)&on, sizeof(on)) < 0) {
     log_debug("setsockopt error\n");
+    tk_socket_close(sock);
     return -1;
   }
 
-  return_value_if_fail(tk_socket_bind_ex(sock, ip, port) == RET_OK, -1);
+  if (tk_socket_bind_ex(sock, ip, port) != RET_OK) {
+    tk_socket_close(sock);
+    return -1;
+  }
 
   if (listen(sock, 5) < 0) {
     log_debug("listen error\n");
+    tk_socket_close(sock);
     return -1;
   }
 
@@ -292,6 +297,7 @@ int tk_udp_listen(int port) {
 
   if (setsockopt(sock, SOL_SOCKET, SO_REUSEADDR, (char*)&on, sizeof(on)) < 0) {
     log_debug("setsockopt error\n");
+    tk_socket_close(sock);
     return -1;
   }
 
@@ -302,6 +308,7 @@ int tk_udp_listen(int port) {
 
   if (bind(sock, (struct sockaddr*)&s, sizeof(s)) < 0) {
     log_debug("bind error\n");
+    tk_socket_close(sock);
     return -1;
   }
 

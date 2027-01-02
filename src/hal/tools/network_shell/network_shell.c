@@ -293,6 +293,7 @@ static const cmd_entry_t s_cmds[] = {
     {"quit", "q", "Quit loop", "quit", func_quit},
     {NULL, NULL, NULL}};
 
+#ifndef WIN32
 static char* command_generator(const char* text, int state) {
   static int list_index, len;
 
@@ -320,6 +321,7 @@ static char* command_generator(const char* text, int state) {
 
   return ((char*)NULL);
 }
+#endif /*WIN32*/
 
 static ret_t func_help(network_interface_t* interface, tokenizer_t* tokenizer) {
   uint32_t i = 0;

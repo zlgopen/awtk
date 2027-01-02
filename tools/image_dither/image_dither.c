@@ -2004,23 +2004,6 @@ static const int32_t error_greed_table[][64] = {
      104, 100, 96,  92,  88,  84,  80,  76,  72,  68,  64,  60,  56,  52,  48,  43},
 };
 
-static void image_dither_set_rgb565_color(uint8_t* dst, int32_t b, int32_t g, int32_t r,
-                                          int32_t a) {
-  *(uint16_t*)dst = r | (g << 5) | (b << 11);
-}
-
-static void image_dither_set_bgr565_color(uint8_t* dst, int32_t b, int32_t g, int32_t r,
-                                          int32_t a) {
-  *(uint16_t*)dst = b | (g << 5) | (r << 11);
-}
-
-static void image_dither_set_bgra_color(uint8_t* dst, int32_t b, int32_t g, int32_t r, int32_t a) {
-  dst[0] = r << 3;
-  dst[1] = g << 2;
-  dst[2] = b << 3;
-  dst[3] = a;
-}
-
 static void image_dither_set_rgba_color(uint8_t* dst, int32_t b, int32_t g, int32_t r, int32_t a) {
   dst[0] = b << 3;
   dst[1] = g << 2;

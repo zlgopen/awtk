@@ -841,7 +841,9 @@ static lcd_t* lcd_mem_create(wh_t w, wh_t h, bool_t alloc) {
 
 static lcd_t* lcd_mem_create_single_fb(wh_t w, wh_t h, uint8_t* fbuff) {
   lcd_t* lcd = lcd_mem_create(w, h, FALSE);
-  lcd_mem_t* mem = (lcd_mem_t*)lcd;
+  lcd_mem_t* mem = NULL;
+  return_value_if_fail(lcd != NULL, NULL);
+  mem = (lcd_mem_t*)lcd;
   lcd_mem_set_offline_fb(mem, fbuff);
   mem->online_fb = NULL;
   lcd->flush = NULL;
@@ -854,7 +856,9 @@ static lcd_t* lcd_mem_create_single_fb(wh_t w, wh_t h, uint8_t* fbuff) {
 
 static lcd_t* lcd_mem_create_double_fb(wh_t w, wh_t h, uint8_t* online_fb, uint8_t* offline_fb) {
   lcd_t* lcd = lcd_mem_create(w, h, FALSE);
-  lcd_mem_t* mem = (lcd_mem_t*)lcd;
+  lcd_mem_t* mem = NULL;
+  return_value_if_fail(lcd != NULL, NULL);
+  mem = (lcd_mem_t*)lcd;
 
   lcd_mem_set_online_fb(mem, online_fb);
   lcd_mem_set_offline_fb(mem, offline_fb);
@@ -869,7 +873,9 @@ static lcd_t* lcd_mem_create_double_fb(wh_t w, wh_t h, uint8_t* online_fb, uint8
 static lcd_t* lcd_mem_create_three_fb(wh_t w, wh_t h, uint8_t* online_fb, uint8_t* offline_fb,
                                       uint8_t* next_fb) {
   lcd_t* lcd = lcd_mem_create(w, h, FALSE);
-  lcd_mem_t* mem = (lcd_mem_t*)lcd;
+  lcd_mem_t* mem = NULL;
+  return_value_if_fail(lcd != NULL, NULL);
+  mem = (lcd_mem_t*)lcd;
 
   lcd_mem_set_next_fb(mem, next_fb);
   lcd_mem_set_online_fb(mem, online_fb);

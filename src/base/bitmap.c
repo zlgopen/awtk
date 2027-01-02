@@ -146,6 +146,7 @@ static ret_t bitmap_platform_create(bitmap_t* bitmap) {
   return_value_if_fail(format == BITMAP_FMT_RGBA8888, RET_BAD_PARAMS);
 
   data = bitmap_lock_buffer_for_write(bitmap);
+  return_value_if_fail(data != NULL, RET_BAD_PARAMS);
   id = EM_ASM_INT(
       { return VGCanvas.createMutableImage($0, $1, $2, $3, $4); }, data, w, h, line_length, format);
   bitmap->specific = tk_pointer_from_int(id);
@@ -197,6 +198,7 @@ ret_t bitmap_get_pixel(bitmap_t* bitmap, uint32_t x, uint32_t y, rgba_t* rgba) {
   return_value_if_fail(x < w && y < h, RET_BAD_PARAMS);
 
   bitmap_data = bitmap_lock_buffer_for_read(bitmap);
+  return_value_if_fail(bitmap_data != NULL, RET_FAIL);
   data = bitmap_data + bitmap_get_physical_line_length(bitmap) * y + x * bpp;
 
   switch (bitmap->format) {
@@ -303,6 +305,7 @@ static ret_t bitmap_init_impl_by_rotate(bitmap_t* bitmap, uint32_t w, uint32_t h
   bpp = bitmap_get_bpp(bitmap);
   line_length = bitmap_get_physical_line_length(bitmap);
   bdata = bitmap_lock_buffer_for_write(bitmap);
+  return_value_if_fail(bdata != NULL, RET_BAD_PARAMS);
 
   switch (o) {
     case LCD_ORIENTATION_0: {
@@ -466,8 +469,18 @@ ret_t bitmap_init_mono(bitmap_t* bitmap, uint32_t w, uint32_t h, const uint8_t* 
   uint32_t j = 0;
   bool_t pixel = FALSE;
   const uint8_t* s = data;
-  uint8_t* bdata = bitmap_lock_buffer_for_write(bitmap);
-  uint8_t* d = (uint8_t*)(bdata);
+  uint8_t* bdata = NULL;
+  uint8_t* d = NULL;
+  return_value_if_fail(bitmap != NULL && data != NULL, RET_BAD_PARAMS);
+
+  bitmap->w = w;
+  bitmap->h = h;
+  bitmap_set_line_length(bitmap, 0);
+  return_value_if_fail(bitmap_alloc_data(bitmap) == RET_OK, RET_OOM);
+
+  bdata = bitmap_lock_buffer_for_write(bitmap);
+  return_value_if_fail(bdata != NULL, RET_BAD_PARAMS);
+  d = (uint8_t*)(bdata);
 
   for (j = 0; j < h; j++) {
     for (i = 0; i < w; i++) {
@@ -725,7 +738,7 @@ ret_t bitmap_premulti_alpha(bitmap_t* bitmap) {
   }
 
   bitmap_data = bitmap_lock_buffer_for_write(bitmap);
-  return_value_if_fail(bitmap != NULL, RET_BAD_PARAMS);
+  return_value_if_fail(bitmap_data != NULL, RET_BAD_PARAMS);
 
   switch (bitmap->format) {
     case BITMAP_FMT_RGBA8888:
@@ -759,9 +772,17 @@ bitmap_t* bitmap_clone(bitmap_t* bitmap) {
   if (b->buffer != NULL) {
     uint8_t* s = bitmap_lock_buffer_for_read(bitmap);
     uint8_t* d = bitmap_lock_buffer_for_write(b);
-    if (s != NULL && d != NULL) {
-      memcpy((char*)(d), s, b->line_length * b->h);
+    if (s == NULL || d == NULL) {
+      if (s != NULL) {
+        bitmap_unlock_buffer(bitmap);
+      }
+      if (d != NULL) {
+        bitmap_unlock_buffer(b);
+      }
+      bitmap_destroy(b);
+      return NULL;
     }
+    memcpy((char*)(d), s, b->line_length * b->h);
     bitmap_unlock_buffer(bitmap);
     bitmap_unlock_buffer(b);
     b->name = bitmap->name;
@@ -789,12 +810,19 @@ bitmap_t* bitmap_rgba8888_from_bitmap(bitmap_t* bitmap) {
   bitmap_t* t = NULL;
   uint32_t* p = NULL;
   uint8_t* tdata = NULL;
-  uint32_t w = bitmap_get_physical_width(bitmap);
-  uint32_t h = bitmap_get_physical_height(bitmap);
+  uint32_t w = 0;
+  uint32_t h = 0;
+  return_value_if_fail(bitmap != NULL, NULL);
+  w = bitmap_get_physical_width(bitmap);
+  h = bitmap_get_physical_height(bitmap);
   t = bitmap_create_ex(w, h, 0, BITMAP_FMT_RGBA8888);
-  return_value_if_fail(t != NULL, FALSE);
+  return_value_if_fail(t != NULL, NULL);
 
   tdata = (uint8_t*)bitmap_lock_buffer_for_write(t);
+  if (tdata == NULL) {
+    bitmap_destroy(t);
+    return NULL;
+  }
   for (y = 0; y < h; y++) {
     p = (uint32_t*)(tdata + (y * t->line_length));
     for (x = 0; x < w; x++) {
@@ -820,16 +848,16 @@ static bool_t bitmap_rgba8888_save_png(bitmap_t* bitmap, const char* filename) {
   if (png_data == NULL) {
     return_value_if_fail(png_data != NULL, FALSE);
   } else {
+    bool_t ok = FALSE;
     fs_t* fs = os_fs();
     fs_file_t* png_file = fs_open_file(fs, filename, "wb");
     if (png_file != NULL) {
-      fs_file_write(png_file, png_data, len);
-    } else {
-      ENSURE(!" do not open file, do not save png file !");
+      int32_t written = fs_file_write(png_file, png_data, (uint32_t)len);
+      ok = (written == len) && (fs_file_close(png_file) == RET_OK);
     }
     STBIW_FREE(png_data);
 
-    return_value_if_fail(fs_file_close(png_file) == RET_OK, FALSE);
+    return ok;
   }
 
   return TRUE;
@@ -839,14 +867,15 @@ bool_t bitmap_save_png(bitmap_t* bitmap, const char* filename) {
   return_value_if_fail(bitmap != NULL && filename != NULL, FALSE);
 
   if (bitmap->format != BITMAP_FMT_RGBA8888 || bitmap->line_length != bitmap->w * 4) {
+    bool_t ret = FALSE;
     bitmap_t* t = bitmap_rgba8888_from_bitmap(bitmap);
-    bitmap_rgba8888_save_png(t, filename);
+    return_value_if_fail(t != NULL, FALSE);
+    ret = bitmap_rgba8888_save_png(t, filename);
     BITMAP_DESTROY(t);
+    return ret;
   } else {
-    bitmap_rgba8888_save_png(bitmap, filename);
+    return bitmap_rgba8888_save_png(bitmap, filename);
   }
-
-  return TRUE;
 }
 
 #else
@@ -1008,6 +1037,7 @@ ret_t bitmap_transform(bitmap_t* bitmap, bitmap_transform_t transform, void* ctx
   return_value_if_fail(bitmap != NULL && bitmap->buffer != NULL, RET_BAD_PARAMS);
 
   bitmap_data = bitmap_lock_buffer_for_write(bitmap);
+  return_value_if_fail(bitmap_data != NULL, RET_BAD_PARAMS);
   for (y = 0; y < bitmap->h; y++) {
     data = bitmap_data + bitmap_get_physical_line_length(bitmap) * y;
     for (x = 0; x < bitmap->w; x++) {

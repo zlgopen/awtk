@@ -1,5 +1,20 @@
 # 最新动态
 
+2027/01/02
+  * 感谢兆坤提供 开启-fanalyzer的分析结果
+   - 修复 tcp/udp listen 失败时泄漏 socket 的问题
+   - 修复 tk_socket_bind_ex 解析 IP 失败仍继续 bind 的问题
+   - 修复 path_build 提前返回时未调用 va_end 的问题
+   - 修复控件虚表遍历父表为空时可能崩溃的问题
+   - 修复 bitmap 单色图初始化未分配缓冲的问题
+   - 修复 bitmap 锁缓冲失败、get_pixel 未判空及 save_png 打开文件失败会中止的问题
+   - 修复 text_selector 选项无效时仍修改 selected_index 的问题
+   - 修复 draggable 抬起时找不到目标控件未释放抓取的问题
+   - 修复 keyboard 点击未命名按钮可能崩溃的问题
+   - 修复 gif_image、lcd_mem、fscript_module 空指针检查顺序的问题
+   - 修复 Windows 下 process_create 属性列表初始化失败时的释放问题
+   - 移除未使用的代码
+
 2026/12/30
   * 修复object_fifo_default_part_clone接口复制数据异常的问题(感谢雨欣提供补丁)
   * remote_ui移除没用到的代码(感谢福明提供补丁)

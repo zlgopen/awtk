@@ -51,7 +51,6 @@ static ret_t destroy_hb_loader_from_bin(harfbuzz_data_loader_t* hb_loader) {
   uint32_t i = 0;
   uint32_t j = 0;
   uint32_t ttf_size = 0;
-  uint32_t str_size = 0;
   hb_str_info_t* str_info = NULL;
   hb_ttf_info_t* ttf_info = NULL;
   return_value_if_fail(hb_loader != NULL, RET_BAD_PARAMS);

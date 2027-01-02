@@ -140,8 +140,6 @@ static wh_t label_get_text_line_max_w(widget_t* widget, canvas_t* c, glyphs_t* g
   int32_t* tmp = NULL;
   line_parser_t parser;
   line_parser_t* p = &parser;
-  label_t* label = LABEL(widget);
-  uint32_t size = label->length >= 0 ? tk_min(label->length, widget->text.size) : widget->text.size;
   return_value_if_fail(line_parser_init(p, glyphs, c->font_size, 0xffff, FALSE, FALSE) == RET_OK,
                        RET_BAD_PARAMS);
 

@@ -22,11 +22,11 @@ void do_recv(int port) {
     memset(&addr, 0x00, sizeof(addr));
 
     len = sizeof(addr);
-    ret = recvfrom(sock, (uint8_t*)buff, sizeof(buff), 0, (struct sockaddr*)&addr, &len);
+    ret = recvfrom(sock, buff, sizeof(buff), 0, (struct sockaddr*)&addr, &len);
     log_debug("read ret=%d %s\n", ret, buff);
 
     if (ret > 0) {
-      ret = sendto(sock, (uint8_t*)buff, ret, 0, (struct sockaddr*)&addr, len);
+      ret = sendto(sock, buff, ret, 0, (struct sockaddr*)&addr, len);
       log_debug("write %d: %s\n", ret, buff);
     }
 

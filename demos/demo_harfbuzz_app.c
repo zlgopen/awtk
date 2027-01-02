@@ -44,7 +44,6 @@ static ret_t on_label_timer(const timer_info_t* timer) {
 }
 
 static ret_t visit_init_child(void* ctx, const void* iter) {
-  widget_t* win = WIDGET(ctx);
   widget_t* widget = WIDGET(iter);
   const char* name = widget->name;
 

@@ -167,7 +167,7 @@ static mmap_t* mmap_create_file(const char* filename, const mmap_opt_t* opt) {
 
   return &map->map;
 error:
-  log_warn("%s failed: err code = %u\n", __FUNCTION__, GetLastError());
+  log_warn("%s failed: err code = %lu\n", __FUNCTION__, GetLastError());
   if (mapping != NULL) {
     CloseHandle(mapping);
   }
@@ -187,7 +187,7 @@ inline static ret_t mmap_flush(mmap_t* map) {
 
   return RET_OK;
 error:
-  log_warn("%s failed: err code = %u\n", __FUNCTION__, GetLastError());
+  log_warn("%s failed: err code = %lu\n", __FUNCTION__, GetLastError());
   return RET_FAIL;
 }
 
@@ -214,7 +214,7 @@ inline static ret_t mmap_close_handles(mmap_t* map) {
   }
 
   if (RET_OK != ret) {
-    log_warn("%s failed: err code = %u\n", __FUNCTION__, GetLastError());
+    log_warn("%s failed: err code = %lu\n", __FUNCTION__, GetLastError());
   }
   return ret;
 }

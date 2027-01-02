@@ -201,6 +201,7 @@ static ret_t keyboard_on_button_click(void* ctx, event_t* e) {
   return_value_if_fail(im != NULL && keyboard != NULL && button != NULL, RET_BAD_PARAMS);
 
   const char* name = button->name;
+  return_value_if_fail(name != NULL, RET_BAD_PARAMS);
   const char* opt = strstr(name, STR_KEY_OPT);
   const char* key = strstr(name, STR_KEY_PREFIX);
   const char* hard_key = strstr(name, STR_HARD_KEY_PREFIX);

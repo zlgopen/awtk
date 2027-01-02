@@ -282,7 +282,10 @@ ret_t path_build(char* result, int32_t size, ...) {
     p = va_arg(va, char*);
     if (p != NULL) {
       int32_t new_size = strlen(p);
-      return_value_if_fail(((new_size + 1) < avail_size), RET_FAIL);
+      if (!((new_size + 1) < avail_size)) {
+        va_end(va);
+        return RET_FAIL;
+      }
 
       if (d != result) {
         if (d[-1] != TK_PATH_SEP) {

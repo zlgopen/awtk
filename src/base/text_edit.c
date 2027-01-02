@@ -166,8 +166,6 @@ static int32_t text_edit_calc_x_on_canvas(text_edit_t* text_edit, line_info_t* i
                                           glyphs_t* glyphs, glyphs_t* mask_glyphs, canvas_t* c);
 static ret_t text_edit_select_word_impl(text_edit_t* text_edit, uint32_t cursor, int32_t* start,
                                         int32_t* end);
-static wh_t text_edit_measure_char(STB_TEXTEDIT_STRING* str, canvas_t* c,
-                                   STB_TEXTEDIT_CHARTYPE* iter, STB_TEXTEDIT_CHARTYPE* chr);
 static ret_t text_edit_paste_impl(text_edit_t* text_edit, const wchar_t* str, uint32_t size,
                                   bool_t merge_with_prev);
 
@@ -406,24 +404,6 @@ static rows_t* rows_create(uint32_t capacity) {
   rows->capacity = capacity;
 
   return rows;
-}
-
-static line_info_t* line_find_by_offset(rows_t* rows, uint32_t offset) {
-  uint32_t i = 0;
-  return_value_if_fail(rows != NULL, NULL);
-
-  for (i = 0; i < rows->size; i++) {
-    uint32_t j = 0;
-    row_info_t* row = rows->row + i;
-    for (j = 0; j < row->line_num; j++) {
-      line_info_t* line = (line_info_t*)darray_get(&row->info, j);
-      if (line->offset == offset) {
-        return line;
-      }
-    }
-  }
-
-  return NULL;
 }
 
 static ret_t rows_destroy(rows_t* rows) {
@@ -1964,29 +1944,6 @@ static int text_edit_remove(STB_TEXTEDIT_STRING* str, int pos, int num) {
   }
 
   return TRUE;
-}
-
-static wh_t text_edit_measure_char(STB_TEXTEDIT_STRING* str, canvas_t* c,
-                                   STB_TEXTEDIT_CHARTYPE* iter, STB_TEXTEDIT_CHARTYPE* chr) {
-  STB_TEXTEDIT_CHARTYPE _chr;
-  if (NULL == chr) {
-    chr = &_chr;
-  }
-  *chr = *iter;
-  DECL_IMPL(str);
-  if (NULL == c) {
-    c = GET_CANVAS(str);
-  }
-
-  if (impl->single_line) {
-    if (*chr == STB_TEXTEDIT_NEWLINE) {
-      *chr = ' ';
-    } else if (*chr == STB_TEXTEDIT_NEWLINER && iter[1] == STB_TEXTEDIT_NEWLINE) {
-      return 0;
-    }
-  }
-
-  return canvas_measure_text(c, chr, 1) + CHAR_SPACING;
 }
 
 // 根据 layout_stb 中记录的行信息获取字模

@@ -196,27 +196,6 @@ int unique(wchar_t* str, int size) {
   return d - str;
 }
 
-static str_t* format_folder_name(const char* name) {
-  str_t* str = str_create(2 * TK_NAME_LEN + 1);
-
-  tokenizer_t t;
-  tokenizer_init(&t, name, strlen(name), "/\\");
-  while (tokenizer_has_more(&t)) {
-    const char* text = tokenizer_next(&t);
-    if (str->size == 0) {
-      str_set(str, text);
-    } else {
-      str_append(str, "_");  // 目录名称前再加一个 "_"，避免文件重名冲突。
-      str_append(str, text);
-    }
-    str_append(str, "_");  // 将斜杠替换为 "_"
-  }
-  tokenizer_deinit(&t);
-
-  str_pop(str);  // 去掉末尾多余的"_"
-  return str;
-}
-
 static const char* to_var_name(str_t* var_name, const char* theme, const char* prefix,
                                const char* name) {
   const char* p = NULL;

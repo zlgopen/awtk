@@ -28,8 +28,9 @@
 
 static ret_t fscript_module_on_destroy(tk_object_t* obj) {
   fscript_module_t* o = FSCRIPT_MODULE(obj);
-  fscript_t* fscript = o->fscript;
+  fscript_t* fscript = NULL;
   return_value_if_fail(o != NULL && o->fscript != NULL, RET_BAD_PARAMS);
+  fscript = o->fscript;
 
   /*fix loop ref count*/
   obj->ref_count = 2;

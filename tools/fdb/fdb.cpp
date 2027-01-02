@@ -597,8 +597,10 @@ static ret_t func_continue(app_info_t* app, tokenizer_t* tokenizer) {
 
 static ret_t func_set_var_data(app_info_t* app, tokenizer_t* tokenizer) {
   char name[128 + 1] = {0};
-  tk_strcpy(name, tokenizer_next(tokenizer));
-  if (name != NULL) {
+  const char* var_name = tokenizer_next(tokenizer);
+  return_value_if_fail(var_name != NULL, RET_BAD_PARAMS);
+  tk_strcpy(name, var_name);
+  {
     value_t value;
     char temp_str[128 + 1] = {0};
     const char* str_value = tokenizer_next(tokenizer);
@@ -699,6 +701,7 @@ static const cmd_entry_t s_cmds[] = {
     {"config", "conf", "load config", "conf lldb.json", func_config},
     {NULL, NULL, NULL}};
 
+#ifndef WIN32
 static char* command_generator(const char* text, int state) {
   static int list_index, len;
 
@@ -726,6 +729,7 @@ static char* command_generator(const char* text, int state) {
 
   return ((char*)NULL);
 }
+#endif /*WIN32*/
 
 static ret_t fdb_show_help(app_info_t* app, const char* cmd) {
   uint32_t i = 0;

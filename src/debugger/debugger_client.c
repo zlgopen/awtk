@@ -266,7 +266,6 @@ static ret_t debugger_client_write_obj_data(debugger_t* debugger, uint32_t code,
   debugger_req_t req;
   ret_t ret = RET_FAIL;
   ubjson_writer_t writer;
-  binary_data_t data = {0, NULL};
   return_value_if_fail(debugger != NULL && obj != NULL, RET_OOM);
   return_value_if_fail(wbuffer_init_extendable(&wb) != NULL, RET_OOM);
   debugger_client_t* client = DEBUGGER_CLIENT(debugger);

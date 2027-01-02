@@ -302,7 +302,6 @@ static ret_t debugger_fscript_get_code(debugger_t* debugger, binary_data_t* code
 static ret_t debugger_fscript_set_var_data(debugger_t* debugger, const char* path,
                                            const value_t* value) {
   uint32_t index = 0;
-  ret_t ret = RET_FAIL;
   call_stack_frame_t* frame = NULL;
   debugger_fscript_t* d = DEBUGGER_FSCRIPT(debugger);
   return_value_if_fail(d != NULL && d->fscript != NULL && path != NULL && value != NULL,

@@ -70,7 +70,7 @@ static ret_t gif_image_load_gif_stb(widget_t* widget, const char* name, bitmap_t
                                     bool_t is_fragmented_loading) {
   gif_image_t* image = GIF_IMAGE(widget);
 #ifndef AWTK_WEB
-  assets_manager_t* am = image->gif_am;
+  assets_manager_t* am = NULL;
   locale_info_t* locale = locale_info();
   const char* region = NULL;
   const asset_info_t* res = NULL;
@@ -78,6 +78,9 @@ static ret_t gif_image_load_gif_stb(widget_t* widget, const char* name, bitmap_t
 #endif /*AWTK_WEB*/
 
   return_value_if_fail(image != NULL && name != NULL && bitmap != NULL, RET_BAD_PARAMS);
+#ifndef AWTK_WEB
+  am = image->gif_am;
+#endif /*AWTK_WEB*/
 
 #ifdef AWTK_WEB
   {
@@ -186,8 +189,9 @@ static ret_t gif_image_on_timer(const timer_info_t* info) {
   widget_t* widget = WIDGET(info->ctx);
   gif_image_t* image = GIF_IMAGE(info->ctx);
   image_base_t* image_base = IMAGE_BASE(widget);
-  bitmap_t* bitmap = &(image->bitmap);
+  bitmap_t* bitmap = NULL;
   return_value_if_fail(image != NULL, RET_BAD_PARAMS);
+  bitmap = &(image->bitmap);
 
   if (image->running) {
     image->index++;
@@ -300,9 +304,10 @@ static ret_t gif_image_paint_self_part_buffer_load(widget_t* widget, canvas_t* c
   vgcanvas_t* vg = NULL;
   gif_image_t* image = GIF_IMAGE(widget);
   image_base_t* image_base = IMAGE_BASE(widget);
-  bitmap_t* bitmap = &(image->bitmap);
+  bitmap_t* bitmap = NULL;
   return_value_if_fail(image_base != NULL && image != NULL && widget != NULL && c != NULL,
                        RET_BAD_PARAMS);
+  bitmap = &(image->bitmap);
 
   if (image_base->image == NULL || image_base->image[0] == '\0') {
     widget_paint_helper(widget, c, NULL, NULL);
@@ -389,7 +394,7 @@ static ret_t gif_image_paint_self_part_buffer_load(widget_t* widget, canvas_t* c
 
 static ret_t gif_image_on_paint_self(widget_t* widget, canvas_t* c) {
   gif_image_t* image = GIF_IMAGE(widget);
-  return_value_if_fail(widget != NULL && c != NULL, RET_BAD_PARAMS);
+  return_value_if_fail(widget != NULL && c != NULL && image != NULL, RET_BAD_PARAMS);
 
 #ifdef WITH_STB_IMAGE
   if (image->part_buffer_load_mode) {
@@ -415,8 +420,9 @@ static const char* s_gif_image_properties[] = {WIDGET_PROP_IMAGE,
 
 static ret_t gif_image_on_destroy(widget_t* widget) {
   gif_image_t* image = GIF_IMAGE(widget);
-  assets_manager_t* am = image->gif_am;
+  assets_manager_t* am = NULL;
   return_value_if_fail(image != NULL, RET_BAD_PARAMS);
+  am = image->gif_am;
 
   if (image->timer_id != TK_INVALID_ID) {
     timer_remove(image->timer_id);
@@ -457,8 +463,9 @@ ret_t gif_image_pause(widget_t* widget) {
 ret_t gif_image_stop(widget_t* widget) {
   gif_image_t* gif_image = GIF_IMAGE(widget);
   image_base_t* image_base = IMAGE_BASE(widget);
-  assets_manager_t* am = gif_image->gif_am;
+  assets_manager_t* am = NULL;
   return_value_if_fail(gif_image != NULL, RET_BAD_PARAMS);
+  am = gif_image->gif_am;
 
   gif_image->index = 0;
   gif_image->running = FALSE;
@@ -574,7 +581,8 @@ static ret_t gif_image_get_prop(widget_t* widget, const char* name, value_t* v) 
 
 static ret_t gif_image_set_prop(widget_t* widget, const char* name, const value_t* v) {
   gif_image_t* gif_image = GIF_IMAGE(widget);
-  return_value_if_fail(widget != NULL && name != NULL && v != NULL, RET_BAD_PARAMS);
+  return_value_if_fail(widget != NULL && name != NULL && v != NULL && gif_image != NULL,
+                       RET_BAD_PARAMS);
 
   if (tk_str_eq(name, WIDGET_PROP_RUNNING)) {
     gif_image->running = value_bool(v);

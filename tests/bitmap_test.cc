@@ -1,4 +1,6 @@
-﻿#include "tkc/mem.h"
+﻿#include "tkc/fs.h"
+#include "tkc/mem.h"
+#include "tkc/utils.h"
 #include "base/bitmap.h"
 #include "gtest/gtest.h"
 
@@ -151,7 +153,7 @@ static void check_bitmap_mono(bitmap_t* b) {
 static void test_bitmap_mono(uint32_t w, uint32_t h) {
   bitmap_t b;
   uint8_t* data = gen_rgba_data(w, h);
-  bitmap_init_from_rgba(&b, w, h, BITMAP_FMT_MONO, data, 4, LCD_ORIENTATION_0);
+  ASSERT_EQ(bitmap_init_from_rgba(&b, w, h, BITMAP_FMT_MONO, data, 4, LCD_ORIENTATION_0), RET_OK);
   check_bitmap_mono(&b);
   bitmap_destroy(&b);
   TKMEM_FREE(data);
@@ -188,6 +190,26 @@ TEST(Bitmap, clone) {
 
   bitmap_destroy(b1);
 }
+
+#if defined(WITH_STB_IMAGE)
+TEST(Bitmap, save_png) {
+  const char* filename = "awtk_bitmap_save_png_test.png";
+  bitmap_t* b = bitmap_create_ex(4, 4, 0, BITMAP_FMT_BGRA8888);
+  uint8_t* buff = bitmap_lock_buffer_for_write(b);
+
+  memset(buff, 0x7f, b->h * b->line_length);
+  bitmap_unlock_buffer(b);
+
+  fs_remove_file(os_fs(), filename);
+  ASSERT_EQ(bitmap_save_png(b, filename), TRUE);
+  ASSERT_EQ(file_exist(filename), TRUE);
+  ASSERT_EQ(fs_remove_file(os_fs(), filename), RET_OK);
+
+  ASSERT_EQ(bitmap_save_png(b, "/no/such/dir/awtk_bitmap_save_png_fail.png"), FALSE);
+
+  bitmap_destroy(b);
+}
+#endif /*WITH_STB_IMAGE*/
 
 static ret_t clear_r(void* ctx, bitmap_t* bitmap, uint32_t x, uint32_t y, rgba_t* pixel) {
   pixel->r = *((uint8_t*)ctx);

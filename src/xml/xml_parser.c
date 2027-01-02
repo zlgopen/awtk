@@ -154,7 +154,6 @@ void xml_parser_set_builder(XmlParser* parser, XmlBuilder* builder) {
 }
 
 void xml_parser_parse(XmlParser* parser, const char* xml, int length) {
-  int i = 0;
   enum _State {
     STAT_NONE,
     STAT_AFTER_LT,
@@ -181,7 +180,7 @@ void xml_parser_parse(XmlParser* parser, const char* xml, int length) {
     darray_clear(parser->tag_stack);
   }
 
-  for (; *parser->read_ptr != '\0' && (parser->read_ptr - xml) < length; parser->read_ptr++, i++) {
+  for (; *parser->read_ptr != '\0' && (parser->read_ptr - xml) < length; parser->read_ptr++) {
     char c = parser->read_ptr[0];
 
     /* 处理换行符 */
