@@ -835,11 +835,23 @@ inline static value_t tk_atomic_fetch_sub(tk_atomic_t* atomic, value_t* v) {
 #elif ((__cplusplus >= 201103L) || (__STDC_VERSION__ >= 201112L)) && !defined(__STDC_NO_ATOMICS__)
 #ifdef __cplusplus
 #include <atomic>
+#include <new>
 #define _Atomic(X) std::atomic<X>
 #define _TK_ATOMIC_STD_NAMESPACE(X) std::X
+
+/**
+ * std::atomic不是trivial类型，不能直接放在union里：给union提供构造函数，
+ * 并在tk_atomic_init中用placement new构造对应类型的原子成员
+ */
+template <typename T>
+static inline void tk_atomic_init_member(std::atomic<T>* ptr, T value) {
+  new (ptr) std::atomic<T>(value);
+}
+#define TK_ATOMIC_INIT_MEMBER(PTR, VAL) tk_atomic_init_member((PTR), (VAL))
 #else
 #include <stdatomic.h>
 #define _TK_ATOMIC_STD_NAMESPACE(X) X
+#define TK_ATOMIC_INIT_MEMBER(PTR, VAL) atomic_init((PTR), (VAL))
 #endif /* __cplusplus */
 
 struct _tk_atomic_t {
@@ -854,12 +866,22 @@ struct _tk_atomic_t {
     _Atomic(uint32_t) u32;
     _Atomic(int64_t) i64;
     _Atomic(uint64_t) u64;
+#ifdef __cplusplus
+    _value() {
+    }
+    ~_value() {
+    }
+#endif
   } value;
 };
 
 inline static ret_t tk_atomic_deinit(tk_atomic_t* atomic) {
   return_value_if_fail(atomic != NULL, RET_BAD_PARAMS);
+#ifdef __cplusplus
+  atomic->type = VALUE_TYPE_INVALID;
+#else
   memset(atomic, 0, sizeof(tk_atomic_t));
+#endif
   return RET_OK;
 }
 
@@ -872,31 +894,31 @@ TK_MAYBE_UNUSED static ret_t tk_atomic_init(tk_atomic_t* atomic, const value_t* 
 
   switch (atomic->type) {
     case VALUE_TYPE_BOOL: {
-      atomic_init(&atomic->value.b, value_bool(v));
+      TK_ATOMIC_INIT_MEMBER(&atomic->value.b, value_bool(v));
     } break;
     case VALUE_TYPE_INT8: {
-      atomic_init(&atomic->value.i8, value_int8(v));
+      TK_ATOMIC_INIT_MEMBER(&atomic->value.i8, value_int8(v));
     } break;
     case VALUE_TYPE_UINT8: {
-      atomic_init(&atomic->value.u8, value_uint8(v));
+      TK_ATOMIC_INIT_MEMBER(&atomic->value.u8, value_uint8(v));
     } break;
     case VALUE_TYPE_INT16: {
-      atomic_init(&atomic->value.i16, value_int16(v));
+      TK_ATOMIC_INIT_MEMBER(&atomic->value.i16, value_int16(v));
     } break;
     case VALUE_TYPE_UINT16: {
-      atomic_init(&atomic->value.u16, value_uint16(v));
+      TK_ATOMIC_INIT_MEMBER(&atomic->value.u16, value_uint16(v));
     } break;
     case VALUE_TYPE_INT32: {
-      atomic_init(&atomic->value.i32, value_int32(v));
+      TK_ATOMIC_INIT_MEMBER(&atomic->value.i32, value_int32(v));
     } break;
     case VALUE_TYPE_UINT32: {
-      atomic_init(&atomic->value.u32, value_uint32(v));
+      TK_ATOMIC_INIT_MEMBER(&atomic->value.u32, value_uint32(v));
     } break;
     case VALUE_TYPE_INT64: {
-      atomic_init(&atomic->value.i64, value_int64(v));
+      TK_ATOMIC_INIT_MEMBER(&atomic->value.i64, value_int64(v));
     } break;
     case VALUE_TYPE_UINT64: {
-      atomic_init(&atomic->value.u64, value_uint64(v));
+      TK_ATOMIC_INIT_MEMBER(&atomic->value.u64, value_uint64(v));
     } break;
     default: {
       /* tk_atomic_support_value_type() 已经判断过了，正常不可能会跑到这里 */

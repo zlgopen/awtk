@@ -185,7 +185,10 @@ inline static ret_t tk_lf_bp_buffer_init(tk_lf_bp_buffer_t* buffer, uint8_t* dat
   return_value_if_fail(buffer != NULL, RET_BAD_PARAMS);
   return_value_if_fail(data != NULL && size > 0, RET_BAD_PARAMS);
 
-  memset(buffer, 0, sizeof(tk_lf_bp_buffer_t));
+  buffer->write_wrapped = FALSE;
+  buffer->read_wrapped = FALSE;
+  buffer->size = 0;
+  buffer->data = NULL;
 
   value_set_uint64(&v, 0);
 

@@ -1,6 +1,7 @@
 # 最新动态
 
 2027/01/02
+  * 修复 atomic_test.cpp 在 mingw 编译报错的问题(感谢兆坤提供补丁)
   * 感谢兆坤提供 开启-fanalyzer的分析结果
    - 修复 tcp/udp listen 失败时泄漏 socket 的问题
    - 修复 tk_socket_bind_ex 解析 IP 失败仍继续 bind 的问题
