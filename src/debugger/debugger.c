@@ -111,63 +111,38 @@ bool_t debugger_match(debugger_t* debugger, const char* code_id) {
 }
 
 ret_t debugger_step_in(debugger_t* debugger) {
-  ret_t ret = RET_OK;
   return_value_if_fail(debugger != NULL && debugger->vt != NULL, RET_BAD_PARAMS);
   return_value_if_fail(debugger->vt->step_in != NULL, RET_BAD_PARAMS);
 
-  ret = debugger->vt->step_in(debugger);
-  if (ret == RET_OK) {
-    debugger_set_state(debugger, DEBUGGER_PROGRAM_STATE_RUNNING);
-  }
-  return ret;
+  return debugger->vt->step_in(debugger);
 }
 
 ret_t debugger_step_out(debugger_t* debugger) {
-  ret_t ret = RET_OK;
   return_value_if_fail(debugger != NULL && debugger->vt != NULL, RET_BAD_PARAMS);
   return_value_if_fail(debugger->vt->step_out != NULL, RET_BAD_PARAMS);
 
-  ret = debugger->vt->step_out(debugger);
-  if (ret == RET_OK) {
-    debugger_set_state(debugger, DEBUGGER_PROGRAM_STATE_RUNNING);
-  }
-  return ret;
+  return debugger->vt->step_out(debugger);
 }
 
 ret_t debugger_step_over(debugger_t* debugger) {
-  ret_t ret = RET_OK;
   return_value_if_fail(debugger != NULL && debugger->vt != NULL, RET_BAD_PARAMS);
   return_value_if_fail(debugger->vt->step_over != NULL, RET_BAD_PARAMS);
 
-  ret = debugger->vt->step_over(debugger);
-  if (ret == RET_OK) {
-    debugger_set_state(debugger, DEBUGGER_PROGRAM_STATE_RUNNING);
-  }
-  return ret;
+  return debugger->vt->step_over(debugger);
 }
 
 ret_t debugger_step_loop_over(debugger_t* debugger) {
-  ret_t ret = RET_OK;
   return_value_if_fail(debugger != NULL && debugger->vt != NULL, RET_BAD_PARAMS);
   return_value_if_fail(debugger->vt->step_loop_over != NULL, RET_BAD_PARAMS);
 
-  ret = debugger->vt->step_loop_over(debugger);
-  if (ret == RET_OK) {
-    debugger_set_state(debugger, DEBUGGER_PROGRAM_STATE_RUNNING);
-  }
-  return ret;
+  return debugger->vt->step_loop_over(debugger);
 }
 
 ret_t debugger_continue(debugger_t* debugger) {
-  ret_t ret = RET_OK;
   return_value_if_fail(debugger != NULL && debugger->vt != NULL, RET_BAD_PARAMS);
   return_value_if_fail(debugger->vt->continve != NULL, RET_BAD_PARAMS);
 
-  ret = debugger->vt->continve(debugger);
-  if (ret == RET_OK) {
-    debugger_set_state(debugger, DEBUGGER_PROGRAM_STATE_RUNNING);
-  }
-  return ret;
+  return debugger->vt->continve(debugger);
 }
 
 ret_t debugger_set_var_data(debugger_t* debugger, const char* path, const value_t* value) {

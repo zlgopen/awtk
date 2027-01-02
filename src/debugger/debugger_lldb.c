@@ -1297,16 +1297,24 @@ static ret_t debugger_lldb_restart(debugger_t* debugger) {
   return RET_NOT_IMPL;
 }
 
+static ret_t debugger_lldb_run_command(debugger_t* debugger, const char* cmd) {
+  ret_t ret = debugger_lldb_simple_command(debugger, cmd);
+  if (ret == RET_OK) {
+    debugger_set_state(debugger, DEBUGGER_PROGRAM_STATE_RUNNING);
+  }
+  return ret;
+}
+
 static ret_t debugger_lldb_step_over(debugger_t* debugger) {
-  return debugger_lldb_simple_command(debugger, LLDB_CMD_NEXT);
+  return debugger_lldb_run_command(debugger, LLDB_CMD_NEXT);
 }
 
 static ret_t debugger_lldb_step_in(debugger_t* debugger) {
-  return debugger_lldb_simple_command(debugger, LLDB_CMD_STEP_IN);
+  return debugger_lldb_run_command(debugger, LLDB_CMD_STEP_IN);
 }
 
 static ret_t debugger_lldb_step_out(debugger_t* debugger) {
-  return debugger_lldb_simple_command(debugger, LLDB_CMD_STEP_OUT);
+  return debugger_lldb_run_command(debugger, LLDB_CMD_STEP_OUT);
 }
 
 static ret_t debugger_lldb_step_loop_over(debugger_t* debugger) {
@@ -1314,7 +1322,7 @@ static ret_t debugger_lldb_step_loop_over(debugger_t* debugger) {
 }
 
 static ret_t debugger_lldb_continue(debugger_t* debugger) {
-  return debugger_lldb_simple_command(debugger, LLDB_CMD_CONTINUE);
+  return debugger_lldb_run_command(debugger, LLDB_CMD_CONTINUE);
 }
 
 static ret_t debugger_lldb_load_source(debugger_t* debugger, const char* path) {

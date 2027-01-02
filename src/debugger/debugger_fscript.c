@@ -190,6 +190,7 @@ static ret_t debugger_fscript_step_in(debugger_t* debugger) {
       debugger_fscript_clear_step_stops(d);
       d->next_stop_executed_line = d->executed_lines + 1;
       d->break_type = DEBUGGER_FSCRIPT_BREAK_STEP_IN;
+      debugger_set_state(debugger, DEBUGGER_PROGRAM_STATE_RUNNING);
     }
     debugger_fscript_unlock(debugger);
 
@@ -213,6 +214,7 @@ static ret_t debugger_fscript_step_over(debugger_t* debugger) {
       d->next_stop_executed_line = d->executed_lines + 1;
       d->next_stop_call_frame_index = d->call_stack_frames.size;
       d->break_type = DEBUGGER_FSCRIPT_BREAK_STEP_OVER;
+      debugger_set_state(debugger, DEBUGGER_PROGRAM_STATE_RUNNING);
     }
     debugger_fscript_unlock(debugger);
 
@@ -236,6 +238,7 @@ static ret_t debugger_fscript_step_out(debugger_t* debugger) {
       debugger_fscript_clear_step_stops(d);
       d->next_stop_call_frame_index = d->call_stack_frames.size - 1;
       d->break_type = DEBUGGER_FSCRIPT_BREAK_STEP_OUT;
+      debugger_set_state(debugger, DEBUGGER_PROGRAM_STATE_RUNNING);
     }
     debugger_fscript_unlock(debugger);
 
@@ -258,6 +261,7 @@ static ret_t debugger_fscript_step_loop_over(debugger_t* debugger) {
       debugger_fscript_clear_step_stops(d);
       d->next_stop_line = d->prev_executed_line + 1;
       d->break_type = DEBUGGER_FSCRIPT_BREAK_STEP_LOOP_OVER;
+      debugger_set_state(debugger, DEBUGGER_PROGRAM_STATE_RUNNING);
     }
     debugger_fscript_unlock(debugger);
 
@@ -278,6 +282,7 @@ static ret_t debugger_fscript_continue(debugger_t* debugger) {
     if (d->fscript != NULL && debugger_is_paused(debugger)) {
       ret = RET_OK;
       debugger_fscript_clear_step_stops(d);
+      debugger_set_state(debugger, DEBUGGER_PROGRAM_STATE_RUNNING);
     }
     debugger_fscript_unlock(debugger);
 

@@ -314,24 +314,38 @@ static ret_t debugger_client_restart(debugger_t* debugger) {
   return debugger_client_request_simple(debugger, DEBUGGER_REQ_RESTART, 0);
 }
 
+static ret_t debugger_client_request_run(debugger_t* debugger, uint32_t code) {
+  ret_t ret = RET_OK;
+  debugger_program_state_t old_state = debugger_get_state(debugger);
+
+  /* 先标成 RUNNING，这样等待响应期间到达的 BREAKED 可以把状态改回 PAUSED。 */
+  debugger_set_state(debugger, DEBUGGER_PROGRAM_STATE_RUNNING);
+  ret = debugger_client_request_simple(debugger, code, 0);
+  if (ret != RET_OK) {
+    debugger_set_state(debugger, old_state);
+  }
+
+  return ret;
+}
+
 static ret_t debugger_client_step_over(debugger_t* debugger) {
-  return debugger_client_request_simple(debugger, DEBUGGER_REQ_STEP_OVER, 0);
+  return debugger_client_request_run(debugger, DEBUGGER_REQ_STEP_OVER);
 }
 
 static ret_t debugger_client_step_in(debugger_t* debugger) {
-  return debugger_client_request_simple(debugger, DEBUGGER_REQ_STEP_IN, 0);
+  return debugger_client_request_run(debugger, DEBUGGER_REQ_STEP_IN);
 }
 
 static ret_t debugger_client_step_out(debugger_t* debugger) {
-  return debugger_client_request_simple(debugger, DEBUGGER_REQ_STEP_OUT, 0);
+  return debugger_client_request_run(debugger, DEBUGGER_REQ_STEP_OUT);
 }
 
 static ret_t debugger_client_step_loop_over(debugger_t* debugger) {
-  return debugger_client_request_simple(debugger, DEBUGGER_REQ_STEP_LOOP_OVER, 0);
+  return debugger_client_request_run(debugger, DEBUGGER_REQ_STEP_LOOP_OVER);
 }
 
 static ret_t debugger_client_continue(debugger_t* debugger) {
-  return debugger_client_request_simple(debugger, DEBUGGER_REQ_CONTINUE, 0);
+  return debugger_client_request_run(debugger, DEBUGGER_REQ_CONTINUE);
 }
 
 typedef struct _visit_var_info_t {
