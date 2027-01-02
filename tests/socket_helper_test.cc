@@ -54,7 +54,12 @@ TEST(socket_helper, listen_bind_fail_does_not_leak) {
   fds_before = socket_helper_count_open_fds();
 #endif /*WIN32*/
   for (i = 0; i < 64; i++) {
+#ifdef WIN32
+    /* Windows 的 SO_REUSEADDR 允许再次绑定已占用端口，改用无法解析的地址触发失败路径 */
+    ASSERT_EQ(tk_tcp_listen_ex("not-an-ip-awtk-bind-test", tcp_port), -1);
+#else
     ASSERT_EQ(tk_tcp_listen(tcp_port), -1);
+#endif /*WIN32*/
   }
 #ifndef WIN32
   fds_after = socket_helper_count_open_fds();
